@@ -169,6 +169,21 @@ Each phase is done in order, on its own git branch. Tick a step when it's done.
   - Theme cleanup done 2026-11-27: the theme's own header, announcement bar, hero and featured collection were removed from the theme code
     (`sections/header-group.json`, `templates/index.json` now empty), so the VM header is the only header and Home starts empty.
     The theme code lives only in the store. Pull it with `shopify theme pull` into a folder outside this repo if needed.
+  - Applied 2026-11-27 (in `config/settings_data.json`, pushed to the live theme; the originals are backed up outside the repo):
+    - Colours: paper `#F7F3EE` background, ink `#1B2724` text, green `#2F5A51` (primary buttons and selected chips), line `#E4DBD2` (borders).
+    - Buttons: pills (radius 100). Primary green with white text; secondary outlined in house green `#243F3A`. Inputs radius 14, product images 24,
+      cards 16, chips and badges pills. Sale badge `#8A6A55`, sold-out badge `#DDD2C8`. Paragraph text 16.
+    - Fonts: **Onest and Cormorant Garamond are not in Shopify's font library** (every handle is rejected), so the snippet
+      `snippets/vigour-fonts.liquid` (rendered from `layout/theme.liquid`) loads them from Google Fonts and sets the theme's `--font-body--family`,
+      `--font-subheading--family` and `--font-accent--family`. The fonts chosen in Theme settings are the fallback: Manrope (body), Montserrat 700
+      (headings, the same as the blocks) and Playfair Display italic (accent).
+  - Still open for 2.8:
+    - Look at the theme's own pages in a browser (cart, product, collection, search, login, 404). The first automated look was blocked by Cloudflare's
+      "verify you are human" check, after many automated runs. Wait before testing again and keep runs few.
+    - The store has no products yet, so the product page and a filled cart cannot be looked at. A test product (or the real ones from Phase 5) is needed.
+    - Horizon has no Macedonian text file (`locales/mk.json`), so the theme's own words (cart, search, login, 404, buttons) show in English on the
+      Macedonian pages. Translate them in Shopify admin (Online Store → Themes → … → Edit default theme content, or Translate & Adapt), or add the file.
+    - Checkout branding (Settings → Checkout and customer accounts → Customize) is not done yet.
 
 #### Phase 3: Home page sections
 
