@@ -10,10 +10,15 @@
       <div class="vm-founder-image-col">
         <div class="vm-founder-img-wrapper">
           {%- if block.settings.founder_image != blank -%}
-            <img src="{{ block.settings.founder_image | image_url: width: 900 }}" 
-                 alt="{% render 'vigour-text', value: block.settings.founder_name, key: 'founder.image_alt' %}" 
-                 class="vm-founder-img" 
-                 loading="lazy" />
+            {{ block.settings.founder_image
+              | image_url: width: 900
+              | image_tag:
+                widths: '450,675,900',
+                sizes: '(max-width: 576px) calc(100vw - 32px), 440px',
+                loading: 'lazy',
+                class: 'vm-founder-img',
+                alt: block.settings.founder_name
+            }}
           {%- else -%}
             <div class="vm-founder-placeholder">
               <div class="vm-monogram-pill" style="font-size: 24px; padding: 8px 24px;">VM</div>

@@ -67,19 +67,20 @@
 /* Services Grid */
 .vm-services-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 32px;
+  grid-template-columns: 1fr;
+  gap: 18px;
 }
 
 /* Service Card */
 .vm-service-card {
   background: var(--vm-white);
-  border-radius: var(--vm-radius-lg);
+  border-radius: var(--vm-radius-xl);
   overflow: hidden;
   border: 1px solid var(--vm-border);
   box-shadow: var(--vm-shadow-card);
   transition: var(--vm-transition-slow);
-  display: flex;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
   flex-direction: column;
   position: relative;
 }
@@ -94,7 +95,8 @@
 .vm-service-media {
   position: relative;
   width: 100%;
-  height: 220px;
+  height: 100%;
+  min-height: 190px;
   background-color: var(--vm-green-deep);
   overflow: hidden;
 }
@@ -161,7 +163,7 @@
 
 /* Card Body */
 .vm-service-body {
-  padding: 26px 28px;
+  padding: 22px 24px;
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -286,7 +288,29 @@
   .vm-services-grid {
     grid-template-columns: 1fr;
   }
+  .vm-service-card {
+    grid-template-columns: 132px minmax(0, 1fr);
+  }
   .vm-service-media {
-    height: 180px;
+    min-height: 180px;
+  }
+  .vm-service-body {
+    padding: 18px 16px;
+  }
+  .vm-service-footer {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  .vm-service-card {
+    grid-template-columns: 1fr;
+  }
+  .vm-service-media {
+    height: 150px;
+    min-height: 150px;
+  }
+  .vm-service-footer {
+    flex-direction: column;
   }
 }

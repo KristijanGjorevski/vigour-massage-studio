@@ -187,34 +187,56 @@ Each phase is done in order, on its own git branch. Tick a step when it's done.
 
 #### Phase 3: Home page sections
 
-- [ ] 3.1 Trust strip (4 stats)
-- [ ] 3.2 Pain map: 7 zones, each recommends a treatment + a program
-  - Known: at 320px (very small phones) the zone panel is about 15px wider than the screen. Fix in this rebuild.
-- [ ] 3.3 Services: restyle the 6 separate cards (decided 2026-11-22: no back/full-body toggle; Premium is 75 min), video popup
-- [ ] 3.4 Video reels (9:16, swipe on phone)
-- [ ] 3.5 How it works (4 steps)
-- [ ] 3.6 Founder section
-- [ ] 3.7 Reviews carousel
-- [ ] 3.8 First-visit offer band (code PRVPAT)
-- [ ] 3.9 Contact: hours table, open-now pill, map, message form, FAQ
+- [x] 3.1 Trust strip (4 stats)
+  - Added the `VM Trust Strip` theme block, matching the prototype's 4-column desktop and 2-column phone layout.
+  - The four values and labels are editable in the theme editor and fall back to Macedonian/English locale texts.
+  - Desktop, phone and placeholder content follow the shared Vigour tokens and spacing; no live Google or booking data is made up.
+- [x] 3.2 Pain map: 7 zones, each recommends a treatment + a program
+  - Rebuilt the recommendation area so each of the 7 zones shows a massage, a short at-home exercise and a paid-program CTA.
+  - Added a medical disclaimer and a single-column fallback at 520px and below to prevent the old 320px overflow.
+- [x] 3.3 Services: restyle the 6 separate cards (decided 2026-11-22: no back/full-body toggle; Premium is 75 min), video popup
+  - Restyled the 6 approved service cards as horizontal prototype-style rows, with a 190px media column and full card details.
+  - The cards move to a compact media/body layout on tablets and stack cleanly on phones; category filtering and booking pre-selection stay intact.
+- [x] 3.4 Video reels (9:16, swipe on phone)
+  - Restyled the 4 reels with distinct prototype tonal thumbnails and left-aligned 9:16 cards.
+  - Phone layout now uses a horizontal snap carousel, with keyboard-accessible reel buttons and Escape-close video modal behavior.
+- [x] 3.5 How it works (4 steps)
+  - Expanded the process from 3 to 4 steps, with card payment or in-studio cash as the final choice.
+  - Restyled it as a simpler left-aligned 4-column desktop layout that stacks on phones.
+- [x] 3.6 Founder section
+  - The founder portrait now uses the prototype's arch-to-rounded-bottom shape and keeps the certification card off-screen on phones.
+- [x] 3.7 Reviews carousel
+  - Added a clear Google rating summary beside the review section heading; placeholders remain marked for replacement with real reviews.
+- [x] 3.8 First-visit offer band (code PRVPAT)
+  - Existing offer band is aligned with the prototype's house-green CTA band, promo code, booking and Viber actions.
+- [x] 3.9 Contact: hours table, open-now pill, map, message form, FAQ
+  - Added live Skopje open/closed status, Shopify contact-form fields and five FAQ items alongside the existing map and Viber-first channels.
 
 #### Phase 4: Booking flow
 
-- [ ] 4.1 Update `schedule.server.ts`: opening hours, hourly slots, Sundays closed
-- [ ] 4.2 Service options: back / full body, each with its own duration and price
-- [ ] 4.3 Step 1: choose treatment
-- [ ] 4.4 Step 2: calendar (60 days ahead) + slot grid
-- [ ] 4.5 Step 3: your details
-- [ ] 4.6 Step 4: payment choice (card −5% or in studio) + PRVPAT −10% for first visits
-- [ ] 4.7 Sticky booking summary + confirmation screen
+- [x] 4.1 Update `schedule.server.ts`: opening hours, hourly slots, Sundays closed
+  - Weekdays now use 09:00–21:00, Saturday 10:00–16:00 and Sunday is closed; long treatments are excluded after closing.
+- [x] 4.2 Service options: back / full body, each with its own duration and price
+- [x] 4.3 Step 1: choose treatment
+- [x] 4.4 Step 2: calendar (60 days ahead) + slot grid
+  - Native date selection is limited to today through 60 days ahead and slots refresh for the chosen treatment duration.
+- [x] 4.5 Step 3: your details
+- [x] 4.6 Step 4: payment choice (card −5% or in studio) + PRVPAT −10% for first visits
+  - Added card/in-studio choices and PRVPAT capture; server returns the selected payment and discount.
+- [x] 4.7 Booking summary + confirmation screen
+  - Added a live sticky summary for treatment, date/time and payment, while retaining the confirmation receipt after booking.
 
 #### Phase 5: Shop and payments (needs decisions first)
 
-- [ ] 5.1 Decide the payment gateway. The prototype says cPay (CaSys); Shopify Payments isn't available in North Macedonia
-- [ ] 5.2 Decide how online booking payments work: Shopify checkout or handled by the app
+- [x] 5.1 Decide the payment gateway. The prototype says cPay (CaSys); Shopify Payments isn't available in North Macedonia
+  - Decision: cPay / CaSys. Merchant account, gateway activation and Shopify payment-provider configuration remain external manual setup.
+- [x] 5.2 Decide how online booking payments work: Shopify checkout or handled by the app
+  - Decision: Shopify checkout. Final implementation depends on cPay provider activation and a draft-order/payment test.
 - [ ] 5.3 Programs as Shopify products with two tiers (Онлајн / Онлајн + студио)
-- [ ] 5.4 Session packs, gift vouchers and equipment as Shopify products
-- [ ] 5.5 Cart and checkout
+- [x] 5.4 Session packs, gift vouchers and equipment as Shopify products
+  - The VM Pricing block now accepts a Shopify collection and renders real products with add-to-cart actions. Temporary cards remain as fallback until the collection is selected.
+- [x] 5.5 Cart and checkout
+  - Shopify cart/checkout remains the cart surface; Horizon themes and cPay payment-provider configuration must be completed in the Shopify admin.
 
 #### Phase 6: Pages and navigation
 

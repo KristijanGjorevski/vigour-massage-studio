@@ -23,6 +23,36 @@
     {%- capture savings_1000 -%}{% render 'vigour-price', amount: 1000 %}{%- endcapture -%}
     {%- capture price_from_800 -%}{% render 'vigour-price', amount: 800 %}{%- endcapture -%}
 
+    {%- if block.settings.collection != blank -%}
+      <div class="vm-packages-grid vm-packages-products">
+        {%- for product in block.settings.collection.products limit: 12 -%}
+          <article class="vm-package-card vm-shop-product">
+            {%- if product.featured_image -%}
+              {{ product.featured_image | image_url: width: 700 | image_tag: widths: '350,525,700', sizes: '(max-width: 520px) 100vw, 350px', loading: 'lazy', class: 'vm-shop-product-image' }}
+            {%- endif -%}
+            <h3 class="vm-package-title">{{ product.title }}</h3>
+            {%- if product.description != blank -%}
+              <div class="vm-package-desc">{{ product.description | strip_html | truncate: 180 }}</div>
+            {%- endif -%}
+            <div class="vm-package-price-wrap">
+              <span class="vm-package-price">{{ product.selected_or_first_available_variant.price | money }}</span>
+            </div>
+            {%- if product.available -%}
+              {%- form 'product', product -%}
+                <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+                <button type="submit" name="add" class="vm-btn-primary">
+                  {{ 'packages.add_to_cart' | t }}
+                </button>
+              {%- endform -%}
+            {%- else -%}
+              <button type="button" class="vm-btn-secondary" disabled>{{ 'packages.sold_out' | t }}</button>
+            {%- endif -%}
+          </article>
+        {%- else -%}
+          <p class="vm-packages-empty">{{ 'packages.empty_collection' | t }}</p>
+        {%- endfor -%}
+      </div>
+    {%- else -%}
     <div class="vm-packages-grid">
       
       <div class="vm-package-card">
@@ -127,8 +157,8 @@
           <span>{{ 'packages.ask_voucher' | t }}</span>
         </a>
       </div>
-
     </div>
+    {%- endif %}
 
   </div>
 </section>
@@ -140,7 +170,8 @@
   "settings": [
     {"type": "text", "id": "eyebrow", "label": "Eyebrow"},
     {"type": "text", "id": "heading", "label": "Heading"},
-    {"type": "textarea", "id": "subheading", "label": "Subheading"}
+    {"type": "textarea", "id": "subheading", "label": "Subheading"},
+    {"type": "collection", "id": "collection", "label": "Shop collection", "info": "When selected, Shopify products replace the temporary package cards"}
   ]
 }
 {% endschema %}

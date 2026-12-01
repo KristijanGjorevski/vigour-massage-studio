@@ -23,6 +23,7 @@
 
       function closeReel() {
         modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
         iframe.src = '';
         document.body.style.overflow = '';
       }
@@ -31,6 +32,8 @@
         card.addEventListener('click', function() {
           const videoId = this.dataset.videoId || 'dQw4w9WgXcQ';
           openReel(videoId);
+          modal.setAttribute('aria-hidden', 'false');
+          closeBtn?.focus();
         });
       });
 
@@ -38,6 +41,10 @@
 
       modal.addEventListener('click', function(e) {
         if (e.target === modal) closeReel();
+      });
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && modal.classList.contains('active')) closeReel();
       });
     });
   }

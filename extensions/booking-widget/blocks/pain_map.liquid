@@ -83,21 +83,32 @@
           </div>
         </div>
 
-        <div class="vm-exercise-rec-card">
-          <div class="vm-exercise-rec-left">
-            <div class="vm-exercise-rec-icon">
-              {% render 'vigour-icons', name: 'play' %}
+        <div class="vm-pain-recommendations">
+          <div class="vm-exercise-rec-card">
+            <div class="vm-exercise-rec-left">
+              <div class="vm-exercise-rec-icon">
+                {% render 'vigour-icons', name: 'play' %}
+              </div>
+              <div>
+                <span class="vm-exercise-rec-title"></span>
+                <span class="vm-exercise-rec-sub"></span>
+              </div>
             </div>
-            <div>
-              <span class="vm-exercise-rec-title"></span>
-              <span class="vm-exercise-rec-sub"></span>
-            </div>
+            <span class="vm-monogram-pill">{{ 'pain_map.exercise_video' | t }}</span>
           </div>
+
           {% assign d_programs = routes.root_url | append: '/pages/programs' | replace: '//', '/' %}
-          <a href="{{ block.settings.programs_link | default: d_programs }}" class="vm-monogram-pill" style="color: var(--vm-green-deep); text-decoration: none;">
-            {{ 'pain_map.exercise_video' | t }}
-          </a>
+          <div class="vm-pain-program-card">
+            <span class="vm-pain-program-label">{{ 'pain_map.program_label' | t }}</span>
+            <strong class="vm-pain-program-title"></strong>
+            <span class="vm-pain-program-text">{{ 'pain_map.program_text' | t }}</span>
+            <a href="{{ block.settings.programs_link | default: d_programs }}" class="vm-btn-secondary vm-pain-program-link">
+              {{ 'pain_map.program_cta' | t }}
+            </a>
+          </div>
         </div>
+
+        <p class="vm-pain-disclaimer">{{ 'pain_map.disclaimer' | t }}</p>
 
       </div>
 

@@ -311,6 +311,60 @@
   color: var(--vm-text-muted);
 }
 
+.vm-pain-recommendations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.vm-pain-program-card {
+  background: var(--vm-green-mist);
+  border: 1px solid var(--vm-green-soft);
+  border-radius: var(--vm-radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.vm-pain-program-label {
+  color: var(--vm-green-deep);
+  font-family: var(--vm-font-heading);
+  font-size: 11.2px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.vm-pain-program-title {
+  color: var(--vm-green-deep);
+  font-family: var(--vm-font-heading);
+  font-size: 15.2px;
+  line-height: 1.35;
+}
+
+.vm-pain-program-text {
+  color: var(--vm-text-secondary);
+  font-size: 12.8px;
+  line-height: 1.45;
+}
+
+.vm-pain-program-link {
+  min-height: 38px;
+  margin-top: 4px;
+  padding: 8px 14px;
+  font-size: 12.8px;
+}
+
+.vm-pain-disclaimer {
+  color: var(--vm-text-muted);
+  font-size: 11.84px;
+  line-height: 1.45;
+  margin: 0;
+}
+
 /* Responsive */
 @media (max-width: 992px) {
   .vm-painmap-grid {
@@ -320,5 +374,25 @@
   }
   .vm-bodymap-container {
     min-height: 380px;
+  }
+}
+
+@media (max-width: 520px) {
+  .vm-painmap-grid {
+    width: 100%;
+    max-width: 100%;
+    padding: 20px 12px;
+  }
+
+  .vm-pain-recommendations {
+    grid-template-columns: 1fr;
+  }
+
+  .vm-exercise-rec-card {
+    align-items: flex-start;
+  }
+
+  .vm-zone-name {
+    overflow-wrap: anywhere;
   }
 }

@@ -11,10 +11,12 @@ import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
 import { requireProxyShop } from "../services/proxy.server";
 import {
   WORKING_SLOTS,
+  addDays,
   findNextFreeSlot,
   getAvailableSlots,
   isValidDateStr,
   isValidTimeStr,
+  studioToday,
   studioTimeToUtc,
 } from "../services/schedule.server";
 
@@ -128,6 +130,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const customerEmail = typeof body?.customerEmail === "string" ? body.customerEmail.trim() : "";
     const customerPhone = typeof body?.customerPhone === "string" ? body.customerPhone.trim() : "";
     const notes = typeof body?.notes === "string" ? body.notes.trim() : "";
+    const paymentMethod = body?.paymentMethod === "card" ? "card" : "cash";
+    const promoCode = typeof body?.promoCode === "string" ? body.promoCode.trim().toUpperCase() : "";
 
     if (typeof serviceId !== "string" || !serviceId || !customerName || !customerEmail || !date || !timeSlot) {
       return json({ error: "Недостасуваат задолжителни податоци за резервација." }, 400);
@@ -145,6 +149,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     if (!isValidDateStr(date) || !isValidTimeStr(timeSlot) || !WORKING_SLOTS.includes(timeSlot)) {
       return json({ error: "Невалиден датум или термин." }, 400);
+    }
+    const today = studioToday();
+    if (date < today || date > addDays(today, 60)) {
+      return json({ error: "Термините можат да се резервираат до 60 дена однапред." }, 400);
     }
 
     const service = await prisma.service.findFirst({ where: { id: serviceId, shop } });
@@ -211,6 +219,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       {
         success: true,
         message: "Терминот е успешно потврден!",
+        payment: {
+          method: paymentMethod,
+          promoCode: promoCode === "PRVPAT" ? "PRVPAT" : null,
+          discountPercent: promoCode === "PRVPAT" ? 10 : paymentMethod === "card" ? 5 : 0,
+        },
         appointment: { ...appointment, googleEventId },
       },
       201,

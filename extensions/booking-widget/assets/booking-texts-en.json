@@ -14,5 +14,16 @@
  "receiptPhone": "Phone:",
  "receiptStatus": "Status:",
  "receiptConfirmed": "✓ Confirmed",
- "receiptReminder": "💳 <strong>Reminder:</strong> You get 5% off when you pay by card in the studio!"
+ "receiptReminder": "💳 <strong>Reminder:</strong> You get 5% off when you pay by card in the studio!",
+ "payment_title": "Payment choice",
+ "payment_card": "By card",
+ "payment_card_text": "Online or in the studio — 5% off",
+ "payment_studio": "In the studio",
+ "payment_studio_text": "Cash or card at the studio",
+ "promo_label": "First-visit promo code",
+ "summary_title": "Your appointment",
+ "summary_pick_service": "Choose a treatment",
+ "summary_pick_date": "Choose a date and time",
+ "summary_pay_card": "Pay by card · 5% off",
+ "summary_pay_studio": "Pay in the studio"
 }
