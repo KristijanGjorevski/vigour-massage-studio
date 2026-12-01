@@ -30,6 +30,33 @@
   line-height: 1.6;
 }
 
+.vm-review-score-summary {
+  width: fit-content;
+  margin: 18px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--vm-border);
+  border-radius: var(--vm-radius-lg);
+  background: var(--vm-white);
+  color: var(--vm-green-deep);
+}
+
+.vm-review-score-summary strong {
+  font-family: var(--vm-font-heading);
+  font-size: 22px;
+}
+
+.vm-review-score-summary span {
+  color: var(--vm-gold);
+  letter-spacing: 0.08em;
+}
+
+.vm-review-score-summary small {
+  color: var(--vm-text-muted);
+}
+
 /* Carousel Container */
 .vm-reviews-carousel-wrap {
   position: relative;

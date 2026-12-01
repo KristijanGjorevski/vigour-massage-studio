@@ -205,6 +205,105 @@
   font-weight: 700;
 }
 
+.vm-hours-title {
+  flex-wrap: wrap;
+}
+
+.vm-open-now-pill {
+  margin-left: auto;
+  padding: 5px 9px;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-greige);
+  color: var(--vm-text-muted);
+  font-size: 11.2px;
+  font-weight: 700;
+}
+
+.vm-open-now-pill.is-open {
+  background: var(--vm-green-soft);
+  color: var(--vm-green-deep);
+}
+
+.vm-contact-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.vm-contact-form-card,
+.vm-faq-card {
+  background: var(--vm-white);
+  border: 1px solid var(--vm-border);
+  border-radius: var(--vm-radius-lg);
+  padding: 24px;
+  box-shadow: var(--vm-shadow-subtle);
+}
+
+.vm-contact-form-card h3,
+.vm-faq-card h3 {
+  margin: 0 0 18px;
+  color: var(--vm-green-deep);
+  font-family: var(--vm-font-heading);
+  font-size: 20px;
+}
+
+.vm-contact-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.vm-contact-form-card label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--vm-text-secondary);
+  font-size: 14.4px;
+  font-weight: 600;
+}
+
+.vm-contact-form-card input,
+.vm-contact-form-card textarea {
+  width: 100%;
+  border: 1px solid var(--vm-line);
+  border-radius: 14px;
+  background: var(--vm-white);
+  color: var(--vm-ink);
+  padding: 11px 13px;
+  font: inherit;
+}
+
+.vm-contact-form-card textarea {
+  resize: vertical;
+}
+
+.vm-contact-form-success {
+  color: var(--vm-status-available);
+  font-weight: 700;
+}
+
+.vm-faq-card details {
+  border-top: 1px solid var(--vm-border);
+  padding: 14px 0;
+}
+
+.vm-faq-card details:first-of-type {
+  border-top: 0;
+}
+
+.vm-faq-card summary {
+  cursor: pointer;
+  color: var(--vm-green-deep);
+  font-weight: 700;
+}
+
+.vm-faq-card details p {
+  margin: 8px 0 0;
+  color: var(--vm-text-secondary);
+  line-height: 1.55;
+}
+
 /* Map Column Right */
 .vm-contact-map-col {
   display: flex;
@@ -271,6 +370,15 @@
     grid-template-columns: 1fr;
   }
   .vm-channels-grid {
+    grid-template-columns: 1fr;
+  }
+  .vm-contact-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .vm-contact-form-row {
     grid-template-columns: 1fr;
   }
 }

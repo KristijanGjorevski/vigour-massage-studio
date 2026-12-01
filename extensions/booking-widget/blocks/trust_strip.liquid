@@ -1,0 +1,56 @@
+{{ 'vigour-tokens.css' | asset_url | stylesheet_tag }}
+{{ 'trust-strip.css' | asset_url | stylesheet_tag }}
+
+<section class="vm-block-wrapper vm-trust-strip" id="vm-trust-strip-{{ block.id }}" data-block-id="{{ block.id }}">
+  <div class="vm-container vm-trust-strip-grid">
+    <div class="vm-trust-item">
+      <strong class="vm-trust-value">
+        {% render 'vigour-text', value: block.settings.price_value, key: 'trust_strip.price_value' %}
+      </strong>
+      <span class="vm-trust-text">
+        {% render 'vigour-text', value: block.settings.price_text, key: 'trust_strip.price_text' %}
+      </span>
+    </div>
+    <div class="vm-trust-item">
+      <strong class="vm-trust-value">
+        {% render 'vigour-text', value: block.settings.duration_value, key: 'trust_strip.duration_value' %}
+      </strong>
+      <span class="vm-trust-text">
+        {% render 'vigour-text', value: block.settings.duration_text, key: 'trust_strip.duration_text' %}
+      </span>
+    </div>
+    <div class="vm-trust-item">
+      <strong class="vm-trust-value">
+        {% render 'vigour-text', value: block.settings.rating_value, key: 'trust_strip.rating_value' %}
+      </strong>
+      <span class="vm-trust-text">
+        {% render 'vigour-text', value: block.settings.rating_text, key: 'trust_strip.rating_text' %}
+      </span>
+    </div>
+    <div class="vm-trust-item">
+      <strong class="vm-trust-value">
+        {% render 'vigour-text', value: block.settings.booking_value, key: 'trust_strip.booking_value' %}
+      </strong>
+      <span class="vm-trust-text">
+        {% render 'vigour-text', value: block.settings.booking_text, key: 'trust_strip.booking_text' %}
+      </span>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "VM Trust Strip",
+  "target": "section",
+  "settings": [
+    {"type": "text", "id": "price_value", "label": "Price value"},
+    {"type": "text", "id": "price_text", "label": "Price text"},
+    {"type": "text", "id": "duration_value", "label": "Duration value"},
+    {"type": "text", "id": "duration_text", "label": "Duration text"},
+    {"type": "text", "id": "rating_value", "label": "Rating value"},
+    {"type": "text", "id": "rating_text", "label": "Rating text"},
+    {"type": "text", "id": "booking_value", "label": "Booking value"},
+    {"type": "text", "id": "booking_text", "label": "Booking text"}
+  ]
+}
+{% endschema %}

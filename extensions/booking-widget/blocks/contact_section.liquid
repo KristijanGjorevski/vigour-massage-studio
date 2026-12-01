@@ -65,6 +65,9 @@
           <div class="vm-hours-title">
             {% render 'vigour-icons', name: 'clock' %}
             <span>{{ 'contact.hours_title' | t }}</span>
+            <span class="vm-open-now-pill" data-open-label="{{ 'contact.open_now' | t | escape }}" data-closed-label="{{ 'contact.closed_now' | t | escape }}">
+              {{ 'contact.closed_now' | t }}
+            </span>
           </div>
           <div class="vm-hours-list">
             <div class="vm-hours-row highlight">
@@ -103,8 +106,46 @@
 
     </div>
 
+    <div class="vm-contact-bottom-grid">
+      <div class="vm-contact-form-card">
+        <h3>{{ 'contact.message_title' | t }}</h3>
+        {% form 'contact' %}
+          {% if form.posted_successfully? %}
+            <p class="vm-contact-form-success">{{ 'contact.message_send' | t }}</p>
+          {% endif %}
+          {{ form.errors | default_errors }}
+          <div class="vm-contact-form-row">
+            <label>
+              <span>{{ 'contact.message_name' | t }}</span>
+              <input type="text" name="contact[name]" autocomplete="name" required>
+            </label>
+            <label>
+              <span>{{ 'contact.message_email' | t }}</span>
+              <input type="email" name="contact[email]" autocomplete="email" required>
+            </label>
+          </div>
+          <label>
+            <span>{{ 'contact.message_text' | t }}</span>
+            <textarea name="contact[body]" rows="5" required></textarea>
+          </label>
+          <button type="submit" class="vm-btn-primary">{{ 'contact.message_send' | t }}</button>
+        {% endform %}
+      </div>
+
+      <div class="vm-faq-card">
+        <h3>{{ 'contact.faq_title' | t }}</h3>
+        <details><summary>{{ 'contact.faq_1_q' | t }}</summary><p>{{ 'contact.faq_1_a' | t }}</p></details>
+        <details><summary>{{ 'contact.faq_2_q' | t }}</summary><p>{{ 'contact.faq_2_a' | t }}</p></details>
+        <details><summary>{{ 'contact.faq_3_q' | t }}</summary><p>{{ 'contact.faq_3_a' | t }}</p></details>
+        <details><summary>{{ 'contact.faq_4_q' | t }}</summary><p>{{ 'contact.faq_4_a' | t }}</p></details>
+        <details><summary>{{ 'contact.faq_5_q' | t }}</summary><p>{{ 'contact.faq_5_a' | t }}</p></details>
+      </div>
+    </div>
+
   </div>
 </section>
+
+<script src="{{ 'contact-section.js' | asset_url }}" defer="defer"></script>
 
 {% schema %}
 {

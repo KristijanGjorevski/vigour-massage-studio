@@ -52,6 +52,9 @@
       const newBookingBtn = container.querySelector(".najdo-btn-secondary");
       const unavailableBox = container.querySelector(".najdo-unavailable");
       const retryBtn = container.querySelector(".najdo-retry-btn");
+      const summaryService = container.querySelector(".najdo-summary-service");
+      const summaryDetails = container.querySelector(".najdo-summary-details");
+      const summaryPayment = container.querySelector(".najdo-summary-payment");
 
       let servicesList = [];
 
@@ -59,6 +62,9 @@
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Skopje" }).format(new Date());
       if (dateInput) {
         dateInput.min = today;
+        const latest = new Date();
+        latest.setUTCDate(latest.getUTCDate() + 60);
+        dateInput.max = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Skopje" }).format(latest);
         dateInput.value = today;
       }
 
@@ -172,6 +178,25 @@
         } else {
           serviceMeta.textContent = "";
         }
+        updateSummary();
+      }
+
+      function updateSummary() {
+        if (!summaryService || !summaryDetails || !summaryPayment) return;
+        const currentService = servicesList.find((s) => s.id === (serviceSelect ? serviceSelect.value : ""));
+        const date = dateInput ? dateInput.value : "";
+        const time = selectedSlotInput ? selectedSlotInput.value : "";
+        const payment = form ? form.querySelector('input[name="paymentMethod"]:checked') : null;
+
+        summaryService.textContent = currentService
+          ? `${currentService.name} — ${formatPrice(currentService.price)}`
+          : (t.summaryPickService || "");
+        summaryDetails.textContent = date
+          ? `${date}${time ? ` · ${time}` : ""}`
+          : (t.summaryPickDate || "");
+        summaryPayment.textContent = payment?.value === "card"
+          ? (t.summaryPayCard || "")
+          : (t.summaryPayStudio || "");
       }
 
       async function fetchSlotsForDate(date) {
@@ -218,6 +243,7 @@
             btn.classList.add("active");
             if (selectedSlotInput) selectedSlotInput.value = btn.dataset.slot;
             showError(null);
+            updateSummary();
           });
         });
       }
@@ -235,6 +261,13 @@
           if (e.target.value) {
             fetchSlotsForDate(e.target.value);
           }
+          updateSummary();
+        });
+      }
+
+      if (form) {
+        form.addEventListener("change", (event) => {
+          if (event.target.name === "paymentMethod") updateSummary();
         });
       }
 
@@ -276,6 +309,8 @@
           const customerEmailInput = form.querySelector('input[name="customerEmail"]');
           const customerPhoneInput = form.querySelector('input[name="customerPhone"]');
           const notesInput = form.querySelector('textarea[name="notes"]');
+          const paymentMethodInput = form.querySelector('input[name="paymentMethod"]:checked');
+          const promoCodeInput = form.querySelector('input[name="promoCode"]');
 
           const formData = {
             serviceId: serviceSelect ? serviceSelect.value : '',
@@ -285,6 +320,8 @@
             notes: notesInput ? notesInput.value.trim() : '',
             date: dateInput ? dateInput.value : '',
             timeSlot: selectedSlotInput.value,
+            paymentMethod: paymentMethodInput ? paymentMethodInput.value : 'cash',
+            promoCode: promoCodeInput ? promoCodeInput.value.trim().toUpperCase() : '',
           };
 
           try {

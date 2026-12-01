@@ -53,6 +53,25 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 24px 20px;
+  text-align: left;
+  font: inherit;
+  border-width: 1px;
+}
+
+.vm-reel-card:nth-child(1) {
+  background: radial-gradient(80% 60% at 30% 25%, #F2ECE6, transparent 70%), linear-gradient(160deg, #DCD0C4, #C9D6CF);
+}
+
+.vm-reel-card:nth-child(2) {
+  background: radial-gradient(80% 60% at 70% 20%, #DCE6E1, transparent 70%), linear-gradient(160deg, #3E6A60, #243F3A);
+}
+
+.vm-reel-card:nth-child(3) {
+  background: radial-gradient(80% 60% at 30% 80%, #EFE8E1, transparent 70%), linear-gradient(200deg, #C7B6A6, #EEE8E1);
+}
+
+.vm-reel-card:nth-child(4) {
+  background: radial-gradient(70% 60% at 60% 30%, #7FA096, transparent 70%), linear-gradient(160deg, #2F5A51, #243F3A);
 }
 
 .vm-reel-card:hover {
@@ -128,6 +147,54 @@
   color: var(--vm-gold);
 }
 
+.vm-video-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 28, 23, 0.78);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.vm-video-modal.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.vm-video-modal-content {
+  width: min(880px, 100%);
+  overflow: hidden;
+  border-radius: 22px;
+  background: #0F1E19;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  position: relative;
+}
+
+.vm-video-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--vm-house);
+  cursor: pointer;
+}
+
+.vm-video-iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
 @media (max-width: 992px) {
   .vm-reels-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -136,6 +203,17 @@
 
 @media (max-width: 540px) {
   .vm-reels-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    width: calc(100% + 20px);
+    margin-right: -20px;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 4px 20px 18px 0;
+    scroll-padding-right: 20px;
+    scroll-snap-type: x mandatory;
+  }
+  .vm-reel-card {
+    flex: 0 0 min(72vw, 290px);
+    scroll-snap-align: start;
   }
 }

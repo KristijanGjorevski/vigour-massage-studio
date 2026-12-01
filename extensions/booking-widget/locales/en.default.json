@@ -48,6 +48,16 @@
 "rating_score": "4.9 out of 5",
 "rating_label": "40+ Google reviews"
 },
+"trust_strip": {
+"price_value": "from 500 MKD",
+"price_text": "foot massage, 45 minutes",
+"duration_value": "45 / 60 min",
+"duration_text": "back or full body",
+"rating_value": "4.9 ★",
+"rating_text": "average Google rating",
+"booking_value": "24/7",
+"booking_text": "online booking, no waiting for a reply"
+},
 "pain_map": {
 "eyebrow": "INTERACTIVE GUIDE",
 "heading": "Where do you feel pain or tension?",
@@ -57,7 +67,11 @@
 "causes_label": "Why the pain appears:",
 "rec_eyebrow": "Recommended massage",
 "rec_button": "Book for this area",
-"exercise_video": "Video"
+"exercise_video": "Video",
+"program_label": "Recommended program",
+"program_text": "Keep going with short at-home exercises.",
+"program_cta": "View the program",
+"disclaimer": "This recommendation does not replace a medical diagnosis. If pain is severe or persistent, consult a doctor."
 },
 "pain_zones": {
 "neck": {
@@ -121,6 +135,9 @@
 "step3_title": "Come and enjoy",
 "step3_desc": "Visit our studio in Skopje. Pay in the studio in cash or by card (5% off).",
 "step3_pill": "5% off with a card",
+"step4_title": "Choose how to pay",
+"step4_desc": "Choose card payment for 5% off or pay in the studio in cash.",
+"step4_pill": "Card or cash",
 "cta": "Start booking"
 },
 "programs": {
@@ -195,7 +212,10 @@
 "savings": "Save {{ price }}",
 "savings_choice": "Your choice",
 "order_viber": "Order on Viber",
-"ask_voucher": "Ask for a voucher"
+"ask_voucher": "Ask for a voucher",
+"add_to_cart": "Add to cart",
+"sold_out": "Sold out",
+"empty_collection": "This collection is empty."
 },
 "contact": {
 "eyebrow": "LOCATION AND CONTACT",
@@ -211,6 +231,24 @@
 "hours_weekdays_time": "10:00 - 18:00",
 "hours_weekend": "Saturday - Sunday:",
 "hours_weekend_time": "Closed",
+"open_now": "Open now",
+"closed_now": "Closed now",
+"message_title": "Send a message",
+"message_name": "Name",
+"message_email": "Email",
+"message_text": "Message",
+"message_send": "Send message",
+"faq_title": "Frequently asked questions",
+"faq_1_q": "Do I need to book in advance?",
+"faq_1_a": "Online booking is recommended, but same-day questions can be sent on Viber.",
+"faq_2_q": "Can I pay by card?",
+"faq_2_a": "You can pay by card in the studio and receive a 5% discount.",
+"faq_3_q": "What should I do before the treatment?",
+"faq_3_a": "Come dressed comfortably and tell us how you are feeling before the treatment.",
+"faq_4_q": "Can I cancel my appointment?",
+"faq_4_a": "Yes. Please let us know at least 24 hours before via Viber or phone.",
+"faq_5_q": "Do you treat acute pain?",
+"faq_5_a": "The therapist will assess the pain area. If you have an acute medical condition, consult a doctor.",
 "map_title": "Vigour Massage Studio location",
 "address": "Skopje, North Macedonia",
 "directions": "Open directions"

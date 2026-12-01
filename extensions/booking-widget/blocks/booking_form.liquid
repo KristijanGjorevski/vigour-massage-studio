@@ -81,6 +81,39 @@
             <textarea id="najdo-notes-{{ block.id }}" name="notes" placeholder="{{ 'booking.notes_placeholder' | t | escape }}" class="najdo-textarea" rows="2"></textarea>
           </div>
         </div>
+
+        <div class="najdo-payment-section">
+          <label class="najdo-label">
+            <span class="step-num">5</span> {{ 'booking.payment_title' | t }}
+          </label>
+          <div class="najdo-payment-grid">
+            <label class="najdo-payment-option">
+              <input type="radio" name="paymentMethod" value="card" checked>
+              <span>
+                <strong>{{ 'booking.payment_card' | t }}</strong>
+                <small>{{ 'booking.payment_card_text' | t }}</small>
+              </span>
+            </label>
+            <label class="najdo-payment-option">
+              <input type="radio" name="paymentMethod" value="cash">
+              <span>
+                <strong>{{ 'booking.payment_studio' | t }}</strong>
+                <small>{{ 'booking.payment_studio_text' | t }}</small>
+              </span>
+            </label>
+          </div>
+
+          <aside class="najdo-booking-summary" aria-live="polite">
+            <span class="najdo-summary-label">{{ 'booking.summary_title' | t }}</span>
+            <strong class="najdo-summary-service">{{ 'booking.summary_pick_service' | t }}</strong>
+            <span class="najdo-summary-details">{{ 'booking.summary_pick_date' | t }}</span>
+            <span class="najdo-summary-payment">{{ 'booking.summary_pay_card' | t }}</span>
+          </aside>
+          <label class="najdo-promo">
+            <span>{{ 'booking.promo_label' | t }}</span>
+            <input type="text" name="promoCode" class="najdo-input" placeholder="PRVPAT">
+          </label>
+        </div>
       </div>
 
       <div class="vm-booking-discount-notice" style="background: rgba(46, 125, 50, 0.1); border: 1px solid rgba(46, 125, 50, 0.25); border-radius: var(--vm-radius-sm); padding: 10px 14px; font-size: 13.6px; color: #1B5E20; display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">

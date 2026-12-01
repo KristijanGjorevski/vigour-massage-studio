@@ -14,5 +14,16 @@
  "receiptPhone": "Телефон:",
  "receiptStatus": "Статус:",
  "receiptConfirmed": "✓ Успешно потврдено",
- "receiptReminder": "💳 <strong>Потсетник:</strong> Добивате 5% попуст при плаќање со картичка во студиото!"
+ "receiptReminder": "💳 <strong>Потсетник:</strong> Добивате 5% попуст при плаќање со картичка во студиото!",
+ "payment_title": "Начин на плаќање",
+ "payment_card": "Со картичка",
+ "payment_card_text": "Онлајн или во студиото — 5% попуст",
+ "payment_studio": "Во студиото",
+ "payment_studio_text": "Готово или картичка на местото",
+ "promo_label": "Промо-код за прв термин",
+ "summary_title": "Твој термин",
+ "summary_pick_service": "Изберете третман",
+ "summary_pick_date": "Изберете датум и термин",
+ "summary_pay_card": "Плаќање со картичка · 5% попуст",
+ "summary_pay_studio": "Плаќање во студиото"
 }

@@ -10,13 +10,13 @@
 }
 
 .vm-process-header {
-  text-align: center;
+  text-align: left;
   max-width: 640px;
-  margin: 0 auto 56px;
+  margin: 0 0 56px;
 }
 
 .vm-process-header .vm-eyebrow {
-  justify-content: center;
+  justify-content: flex-start;
   color: var(--vm-green-deep);
 }
 
@@ -34,36 +34,29 @@
 /* Process Grid */
 .vm-process-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
   position: relative;
 }
 
 /* Connecting dashed line behind step numbers */
 .vm-process-grid::before {
-  content: '';
-  position: absolute;
-  top: 56px;
-  left: 15%;
-  right: 15%;
-  height: 2px;
-  border-top: 2px dashed rgba(36, 63, 58, 0.25);
-  z-index: 1;
+  content: none;
 }
 
 /* Step Card */
 .vm-step-card {
   background: var(--vm-white);
   border-radius: var(--vm-radius-lg);
-  padding: 36px 28px;
+  padding: 22px;
   box-shadow: var(--vm-shadow-card);
   border: 1px solid rgba(36, 63, 58, 0.1);
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+  text-align: left;
   transition: var(--vm-transition-slow);
 }
 
@@ -75,8 +68,8 @@
 
 /* Step Number Badge */
 .vm-step-number-wrap {
-  width: 64px;
-  height: 64px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--vm-green-deep);
   color: var(--vm-gold);
@@ -84,10 +77,10 @@
   align-items: center;
   justify-content: center;
   font-family: var(--vm-font-heading);
-  font-size: 20px;
+  font-size: 15.2px;
   font-weight: 800;
   margin-bottom: 24px;
-  box-shadow: 0 6px 16px rgba(36, 63, 58, 0.25);
+  box-shadow: none;
   transition: var(--vm-transition);
 }
 

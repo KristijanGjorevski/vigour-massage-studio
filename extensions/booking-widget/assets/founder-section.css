@@ -23,7 +23,7 @@
 
 .vm-founder-img-wrapper {
   position: relative;
-  border-radius: var(--vm-radius-xl);
+  border-radius: 26px 26px 50% 50% / 26px 26px 34% 34%;
   overflow: hidden;
   box-shadow: var(--vm-shadow-elevated);
   background: var(--vm-green-deep);

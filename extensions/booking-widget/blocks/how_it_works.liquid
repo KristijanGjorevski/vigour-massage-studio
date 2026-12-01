@@ -69,6 +69,22 @@
         </div>
       </div>
 
+      <div class="vm-step-card">
+        <div class="vm-step-number-wrap">
+          <span>04</span>
+        </div>
+        <h3 class="vm-step-title">
+          {% render 'vigour-text', value: block.settings.step4_title, key: 'how_it_works.step4_title' %}
+        </h3>
+        <p class="vm-step-desc">
+          {% render 'vigour-text', value: block.settings.step4_desc, key: 'how_it_works.step4_desc' %}
+        </p>
+        <div class="vm-step-icon-pill">
+          {% render 'vigour-icons', name: 'tag' %}
+          <span>{{ 'how_it_works.step4_pill' | t }}</span>
+        </div>
+      </div>
+
     </div>
 
     {%- if block.settings.show_cta -%}
@@ -98,6 +114,8 @@
     {"type": "textarea", "id": "step2_desc", "label": "Step 2 description"},
     {"type": "text", "id": "step3_title", "label": "Step 3 title"},
     {"type": "textarea", "id": "step3_desc", "label": "Step 3 description"},
+    {"type": "text", "id": "step4_title", "label": "Step 4 title"},
+    {"type": "textarea", "id": "step4_desc", "label": "Step 4 description"},
     {"type": "checkbox", "id": "show_cta", "label": "Show CTA button", "default": true},
     {"type": "text", "id": "cta_text", "label": "CTA button text"},
     {"type": "text", "id": "cta_link", "label": "CTA link"}

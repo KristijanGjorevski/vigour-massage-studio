@@ -40,6 +40,7 @@
       const recBtn = section.querySelector('.vm-rec-book-btn');
       const exTitleEl = section.querySelector('.vm-exercise-rec-title');
       const exSubEl = section.querySelector('.vm-exercise-rec-sub');
+      const programTitleEl = section.querySelector('.vm-pain-program-title');
 
       let currentZone = 'neck';
 
@@ -88,6 +89,7 @@
         if (recPriceEl) recPriceEl.textContent = data.price;
         if (exTitleEl) exTitleEl.textContent = data.exerciseTitle;
         if (exSubEl) exSubEl.textContent = data.exerciseSub;
+        if (programTitleEl) programTitleEl.textContent = data.exerciseTitle;
 
         if (recBtn) {
           recBtn.dataset.serviceName = servicePreselect;

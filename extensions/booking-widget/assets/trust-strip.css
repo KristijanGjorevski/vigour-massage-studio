@@ -1,0 +1,73 @@
+.vm-trust-strip {
+  border-block: 1px solid var(--vm-line);
+  background: var(--vm-white);
+}
+
+.vm-trust-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.vm-trust-item {
+  min-width: 0;
+  padding: 22px 20px;
+  border-left: 1px solid var(--vm-line);
+}
+
+.vm-trust-item:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.vm-trust-item:last-child {
+  padding-right: 0;
+}
+
+.vm-trust-value,
+.vm-trust-text {
+  display: block;
+}
+
+.vm-trust-value {
+  color: var(--vm-house);
+  font-family: var(--vm-font-heading);
+  font-size: 24.8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.vm-trust-text {
+  margin-top: 4px;
+  color: var(--vm-text-secondary);
+  font-size: 14.08px;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .vm-trust-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vm-trust-item,
+  .vm-trust-item:first-child,
+  .vm-trust-item:last-child {
+    padding: 18px 16px;
+  }
+
+  .vm-trust-item:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .vm-trust-item:nth-child(n + 3) {
+    border-top: 1px solid var(--vm-line);
+  }
+
+  .vm-trust-value {
+    font-size: 21px;
+  }
+
+  .vm-trust-text {
+    font-size: 12.8px;
+  }
+}
