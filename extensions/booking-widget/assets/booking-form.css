@@ -278,6 +278,15 @@
   font-size: 13.6px;
 }
 
+.najdo-summary-total {
+  color: var(--nj-primary);
+  font-size: 15px;
+}
+
+.najdo-summary-total:empty {
+  display: none;
+}
+
 @media (max-width: 600px) {
   .najdo-payment-grid {
     grid-template-columns: 1fr;

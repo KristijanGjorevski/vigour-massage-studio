@@ -195,6 +195,20 @@ export async function getBusyIntervals(
   }
 }
 
+/** "Плаќање: картичка (−5%) · PRVPAT (−10%) · за плаќање 1.112 ден." for the event description. */
+function paymentLine(a: { paymentMethod?: string | null; promoCode?: string | null; totalPrice?: number | null }) {
+  const method =
+    a.paymentMethod === "card" ? "картичка (−5%)" : a.paymentMethod === "cash" ? "во студиото" : "не е избрано";
+  const promo = a.promoCode ? ` · ${a.promoCode} (−10%)` : "";
+  const total = a.totalPrice != null ? ` · за плаќање ${formatDenars(a.totalPrice)}` : "";
+  return `Плаќање: ${method}${promo}${total}`;
+}
+
+/** 1112 → "1.112 ден." */
+function formatDenars(amount: number) {
+  return `${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ден.`;
+}
+
 /**
  * Creates an event in Darko's Google Calendar for confirmed appointments
  */
@@ -208,6 +222,9 @@ export async function createGoogleCalendarEvent(
     serviceName: string;
     startTime: Date;
     endTime: Date;
+    paymentMethod?: string | null;
+    promoCode?: string | null;
+    totalPrice?: number | null;
   }
 ): Promise<string | null> {
   try {
@@ -216,7 +233,7 @@ export async function createGoogleCalendarEvent(
 
     const event = {
       summary: `Масажа: ${appointment.customerName} (${appointment.serviceName})`,
-      description: `Клиент: ${appointment.customerName}\nТел: ${appointment.customerPhone || "Не е наведен"}\nЕ-пошта: ${appointment.customerEmail}\nУслуга: ${appointment.serviceName}\nНапомена: ${appointment.notes || "Нема"}\n\nVigour Massage Studio - Автоматска онлајн резервација`,
+      description: `Клиент: ${appointment.customerName}\nТел: ${appointment.customerPhone || "Не е наведен"}\nЕ-пошта: ${appointment.customerEmail}\nУслуга: ${appointment.serviceName}\n${paymentLine(appointment)}\nНапомена: ${appointment.notes || "Нема"}\n\nVigour Massage Studio - Автоматска онлајн резервација`,
       location: "Vigour Massage Studio, Скопје",
       start: {
         dateTime: appointment.startTime.toISOString(),

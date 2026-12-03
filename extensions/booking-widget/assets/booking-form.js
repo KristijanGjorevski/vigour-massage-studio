@@ -15,6 +15,22 @@
     }
   }
 
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  // Same rules as the server (app/services/bookingPayment.server.ts), which has the final say:
+  // card 5% off, first-visit code PRVPAT another 10% off
+  const FIRST_VISIT_CODE = "PRVPAT";
+  function bookingTotal(price, method, promoCode) {
+    let total = price;
+    if (method === "card") total *= 0.95;
+    if (promoCode === FIRST_VISIT_CODE) total *= 0.9;
+    return Math.round(total);
+  }
+
   function initBookingWidgets() {
     const containers = document.querySelectorAll(".najdo-booking-container");
 
@@ -55,6 +71,8 @@
       const summaryService = container.querySelector(".najdo-summary-service");
       const summaryDetails = container.querySelector(".najdo-summary-details");
       const summaryPayment = container.querySelector(".najdo-summary-payment");
+      const summaryTotal = container.querySelector(".najdo-summary-total");
+      const promoInput = container.querySelector('input[name="promoCode"]');
 
       let servicesList = [];
 
@@ -197,6 +215,20 @@
         summaryPayment.textContent = payment?.value === "card"
           ? (t.summaryPayCard || "")
           : (t.summaryPayStudio || "");
+
+        if (!summaryTotal) return;
+        const promoCode = promoInput ? promoInput.value.trim().toUpperCase() : "";
+        if (!currentService) {
+          summaryTotal.textContent = "";
+          return;
+        }
+        const total = bookingTotal(currentService.price, payment?.value, promoCode);
+        let text = (t.summaryTotal || "[amount]").replace("[amount]", formatPrice(total));
+        if (total !== Math.round(currentService.price)) {
+          text += " " + (t.summaryInsteadOf || "").replace("[amount]", formatPrice(currentService.price));
+        }
+        if (promoCode === FIRST_VISIT_CODE) text += " · " + (t.summaryPromo || "");
+        summaryTotal.textContent = text.trim();
       }
 
       async function fetchSlotsForDate(date) {
@@ -269,6 +301,7 @@
         form.addEventListener("change", (event) => {
           if (event.target.name === "paymentMethod") updateSummary();
         });
+        if (promoInput) promoInput.addEventListener("input", updateSummary);
       }
 
       // Listen for custom event from services grid or pain map
@@ -351,16 +384,25 @@
                 : t.defaultService;
 
             if (receiptBox) {
+              const payment = result.payment || {};
+              const paidByCard = payment.method === "card";
+              const paymentText = (paidByCard ? t.receiptPayCard : t.receiptPayStudio) || "";
+              const promoText = payment.promoCode ? ` · ${escapeHtml(payment.promoCode)} ${t.receiptPromo || ""}` : "";
+              const totalRow = typeof payment.total === "number"
+                ? `<div><strong>${t.receiptTotal}</strong> ${formatPrice(payment.total)}${payment.discount ? ` <s style="color:#888;">${formatPrice(payment.listPrice)}</s>` : ""}</div>`
+                : "";
               receiptBox.innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:8px; line-height:1.5;">
-                  <div><strong>${t.receiptClient}</strong> ${formData.customerName}</div>
-                  <div><strong>${t.receiptService}</strong> ${chosenServiceName}</div>
-                  <div><strong>${t.receiptDatetime}</strong> ${t.receiptDatetimeValue.replace("[date]", formData.date).replace("[time]", formData.timeSlot)}</div>
-                  <div><strong>${t.receiptEmail}</strong> ${formData.customerEmail}</div>
-                  ${formData.customerPhone ? `<div><strong>${t.receiptPhone}</strong> ${formData.customerPhone}</div>` : ""}
+                  <div><strong>${t.receiptClient}</strong> ${escapeHtml(formData.customerName)}</div>
+                  <div><strong>${t.receiptService}</strong> ${escapeHtml(chosenServiceName)}</div>
+                  <div><strong>${t.receiptDatetime}</strong> ${escapeHtml(t.receiptDatetimeValue.replace("[date]", formData.date).replace("[time]", formData.timeSlot))}</div>
+                  <div><strong>${t.receiptEmail}</strong> ${escapeHtml(formData.customerEmail)}</div>
+                  ${formData.customerPhone ? `<div><strong>${t.receiptPhone}</strong> ${escapeHtml(formData.customerPhone)}</div>` : ""}
+                  <div><strong>${t.receiptPayment}</strong> ${paymentText}${promoText}</div>
+                  ${totalRow}
                   <div><strong>${t.receiptStatus}</strong> <span style="color: #2E7D32; font-weight: 700;">${t.receiptConfirmed}</span></div>
                   <div style="margin-top:12px; padding:10px 14px; background: rgba(46,125,50,0.1); border-radius:8px; font-size:14.08px; color:#1B5E20;">
-                    ${t.receiptReminder}
+                    ${paidByCard ? t.receiptNoteCard : t.receiptNoteStudio}
                   </div>
                 </div>
               `;
@@ -377,6 +419,7 @@
       if (newBookingBtn) {
         newBookingBtn.addEventListener("click", () => {
           if (form) form.reset();
+          updateSummary();
           if (selectedSlotInput) selectedSlotInput.value = "";
           if (dateInput) dateInput.value = today;
           if (successBox) successBox.style.display = "none";

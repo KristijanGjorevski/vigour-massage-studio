@@ -90,7 +90,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const completedCount = appointments.filter((a) => a.status === "completed").length;
   const totalRevenue = appointments
     .filter((a) => a.status !== "cancelled")
-    .reduce((sum, a) => sum + (a.service?.price || 0), 0);
+    // The price after discounts when it was recorded at booking, else the service's list price
+    .reduce((sum, a) => sum + (a.totalPrice ?? a.service?.price ?? 0), 0);
 
   return {
     shop,
@@ -354,6 +355,7 @@ export default function VigourDashboard() {
                     <th>Третман</th>
                     <th>Датум & Час</th>
                     <th>Контакт</th>
+                    <th>Плаќање</th>
                     <th>Google Cal</th>
                     <th>Статус</th>
                     <th>Акции</th>
@@ -403,6 +405,23 @@ export default function VigourDashboard() {
                           <div>{app.customerEmail}</div>
                           {app.customerPhone && (
                             <div style={{ fontSize: "12px", color: "#666" }}>{app.customerPhone}</div>
+                          )}
+                        </td>
+                        <td>
+                          {app.paymentMethod === "card"
+                            ? "Картичка (−5%)"
+                            : app.paymentMethod === "cash"
+                              ? "Во студиото"
+                              : "—"}
+                          {app.promoCode && (
+                            <div style={{ fontSize: "12px", color: "#2E7D32", fontWeight: 700 }}>
+                              {app.promoCode} (−10%)
+                            </div>
+                          )}
+                          {app.totalPrice != null && (
+                            <div style={{ fontSize: "12px", color: "#666" }}>
+                              За плаќање: <strong>{formatMKD(app.totalPrice)}</strong>
+                            </div>
                           )}
                         </td>
                         <td>
