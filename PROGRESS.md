@@ -223,6 +223,22 @@ Each phase is done in order, on its own git branch. Tick a step when it's done.
 - [x] 4.5 Step 3: your details
 - [x] 4.6 Step 4: payment choice (card −5% or in studio) + PRVPAT −10% for first visits
   - Added card/in-studio choices and PRVPAT capture; server returns the selected payment and discount.
+  - Finished 2026-12-03 (the first version only echoed the choice back and saved nothing):
+    - Each appointment stores `paymentMethod` (`card` / `cash`, empty for older bookings), `promoCode`, `listPrice` and `totalPrice`
+      (migration `20261203…_add_appointment_payment`). Rules in `app/services/bookingPayment.server.ts`: card −5%, PRVPAT −10% on top
+      (as in the prototype's checkout), rounded to whole denars. 1.300 ден.: card 1.235, cash + PRVPAT 1.170, card + PRVPAT 1.112.
+    - PRVPAT is checked on the server: only for an email with no earlier booking at the shop (cancelled ones don't count, case ignored).
+      An unknown code or a used PRVPAT returns a message and no booking is made; the customer can clear the code and book again.
+    - Dashboard: new "Плаќање" column (method, PRVPAT, amount to pay). Revenue uses the price after discounts when it was recorded.
+      Google Calendar events get a "Плаќање: …" line.
+    - Booking form: the summary shows the total ("Вкупно: 1.112 ден. (наместо 1.300 ден.)") and updates with the payment choice and code.
+      The receipt shows payment and amount to pay, and escapes what the customer typed.
+    - Fixed: the summary went blank after the first change, because the script read `summaryPayCard` etc. while the text files had
+      `summary_pay_card`. The text files now use the script's names; their unused keys are gone.
+    - Card payment is not charged online yet (needs cPay, 5.2). Until then "card" means paying by card in the studio with 5% off, as the
+      form's texts already say. Decide with Darko whether the 5% stays for card-in-studio once online payment exists.
+    - Tested: 9/9 (each price combination, PRVPAT reuse with other letter case, unknown code, unknown method, old form without a
+      method, PRVPAT after a cancelled booking, Sunday still refused); browser and server totals match for every price 100–10.000.
 - [x] 4.7 Booking summary + confirmation screen
   - Added a live sticky summary for treatment, date/time and payment, while retaining the confirmation receipt after booking.
 
