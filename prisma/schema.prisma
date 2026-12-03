@@ -60,6 +60,10 @@ model Appointment {
   endTime       DateTime
   status        String   @default("confirmed") // confirmed, completed, cancelled
   googleEventId String?  // ID of the event synced to Darko's Google Calendar
+  paymentMethod String?  // card (5% off) or cash; empty for bookings made before it was recorded
+  promoCode     String?  // PRVPAT (first visit, 10% off) when it was accepted
+  listPrice     Float?   // service price at booking time, before discounts
+  totalPrice    Float?   // price the customer pays after discounts
   createdAt     DateTime @default(now())
 
   @@index([shop])

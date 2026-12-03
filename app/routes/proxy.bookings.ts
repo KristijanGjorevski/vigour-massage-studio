@@ -7,6 +7,13 @@
  */
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import prisma from "../db.server";
+import {
+  FIRST_VISIT_CODE,
+  isFirstVisit,
+  normalizePromoCode,
+  parsePaymentMethod,
+  priceBooking,
+} from "../services/bookingPayment.server";
 import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
 import { requireProxyShop } from "../services/proxy.server";
 import {
@@ -130,8 +137,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const customerEmail = typeof body?.customerEmail === "string" ? body.customerEmail.trim() : "";
     const customerPhone = typeof body?.customerPhone === "string" ? body.customerPhone.trim() : "";
     const notes = typeof body?.notes === "string" ? body.notes.trim() : "";
-    const paymentMethod = body?.paymentMethod === "card" ? "card" : "cash";
-    const promoCode = typeof body?.promoCode === "string" ? body.promoCode.trim().toUpperCase() : "";
+    // Older cached copies of the form don't send a payment choice: treat that as paying in the studio
+    const paymentMethod = body?.paymentMethod == null ? "cash" : parsePaymentMethod(body.paymentMethod);
+    const promoCode = normalizePromoCode(body?.promoCode);
 
     if (typeof serviceId !== "string" || !serviceId || !customerName || !customerEmail || !date || !timeSlot) {
       return json({ error: "Недостасуваат задолжителни податоци за резервација." }, 400);
@@ -147,6 +155,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return json({ error: "Проверете ги внесените податоци (име, е-пошта, телефон)." }, 400);
     }
 
+    if (!paymentMethod) {
+      return json({ error: "Изберете начин на плаќање." }, 400);
+    }
+    if (promoCode && promoCode !== FIRST_VISIT_CODE) {
+      return json({ error: "Промо-кодот не е валиден." }, 400);
+    }
+
     if (!isValidDateStr(date) || !isValidTimeStr(timeSlot) || !WORKING_SLOTS.includes(timeSlot)) {
       return json({ error: "Невалиден датум или термин." }, 400);
     }
@@ -159,6 +174,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (!service) {
       return json({ error: "Избраниот третман не постои. Освежете ја страната и обидете се повторно." }, 400);
     }
+
+    const usesFirstVisitCode = promoCode === FIRST_VISIT_CODE;
+    if (usesFirstVisitCode && !(await isFirstVisit(shop, customerEmail))) {
+      return json(
+        { error: `Кодот ${FIRST_VISIT_CODE} важи само за прв термин. Избришете го кодот и обидете се повторно.` },
+        400,
+      );
+    }
+    const price = priceBooking(service.price, paymentMethod, usesFirstVisitCode);
 
     // Re-check availability (DB + Google Calendar) at booking time
     const freeSlots = await getAvailableSlots(shop, date, service.duration);
@@ -192,6 +216,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           startTime,
           endTime,
           status: "confirmed",
+          paymentMethod,
+          promoCode: usesFirstVisitCode ? FIRST_VISIT_CODE : null,
+          listPrice: price.listPrice,
+          totalPrice: price.total,
         },
         include: { service: true },
       });
@@ -210,6 +238,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       serviceName: service.name,
       startTime,
       endTime,
+      paymentMethod,
+      promoCode: appointment.promoCode,
+      totalPrice: price.total,
     });
     if (googleEventId) {
       await prisma.appointment.update({ where: { id: appointment.id }, data: { googleEventId } });
@@ -221,8 +252,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         message: "Терминот е успешно потврден!",
         payment: {
           method: paymentMethod,
-          promoCode: promoCode === "PRVPAT" ? "PRVPAT" : null,
-          discountPercent: promoCode === "PRVPAT" ? 10 : paymentMethod === "card" ? 5 : 0,
+          promoCode: appointment.promoCode,
+          listPrice: price.listPrice,
+          discount: price.discount,
+          total: price.total,
         },
         appointment: { ...appointment, googleEventId },
       },
