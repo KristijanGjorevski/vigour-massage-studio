@@ -2,6 +2,8 @@ name = "React Router"
 roles = ["frontend", "backend"]
 webhooks_path = "/webhooks/app/uninstalled"
 
+# Run the tools with node directly: Shopify CLI 5 launches these commands with the
+# program name quoted, and on Windows the npx/npm launchers then fail to find npm.
 [commands]
-predev = "npx prisma generate"
-dev = "npx prisma migrate deploy && npm exec react-router dev"
+predev = "node node_modules/prisma/build/index.js generate"
+dev = "node node_modules/prisma/build/index.js migrate deploy && node node_modules/@react-router/dev/bin.js dev"
