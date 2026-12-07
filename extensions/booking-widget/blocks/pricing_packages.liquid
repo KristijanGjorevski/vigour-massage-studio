@@ -19,10 +19,6 @@
       </p>
     </div>
 
-    {%- capture savings_750 -%}{% render 'vigour-price', amount: 750 %}{%- endcapture -%}
-    {%- capture savings_1000 -%}{% render 'vigour-price', amount: 1000 %}{%- endcapture -%}
-    {%- capture price_from_800 -%}{% render 'vigour-price', amount: 800 %}{%- endcapture -%}
-
     {%- if block.settings.collection != blank -%}
       <div class="vm-packages-grid vm-packages-products">
         {%- for product in block.settings.collection.products limit: 12 -%}
@@ -61,7 +57,7 @@
         
         <div class="vm-package-price-wrap">
           <span class="vm-package-price">{% render 'vigour-price', amount: 4250 %}</span>
-          <span class="vm-package-savings">{{ 'packages.savings' | t: price: savings_750 }}</span>
+          <span class="vm-package-savings">{% render 'vigour-price', amount: 750, key: 'packages.savings' %}</span>
         </div>
 
         <ul class="vm-package-features">
@@ -96,7 +92,7 @@
         
         <div class="vm-package-price-wrap">
           <span class="vm-package-price">{% render 'vigour-price', amount: 12000 %}</span>
-          <span class="vm-package-savings">{{ 'packages.savings' | t: price: savings_1000 }}</span>
+          <span class="vm-package-savings">{% render 'vigour-price', amount: 1000, key: 'packages.savings' %}</span>
         </div>
 
         <ul class="vm-package-features">
@@ -129,7 +125,7 @@
         <p class="vm-package-desc">Елегантно спакуван физички или дигитален ваучер за роденден, годишнина или внимание кон блиските.</p>
         
         <div class="vm-package-price-wrap">
-          <span class="vm-package-price">{{ 'packages.from_price' | t: price: price_from_800 }}</span>
+          <span class="vm-package-price">{% render 'vigour-price', amount: 800, key: 'packages.from_price' %}</span>
           <span class="vm-package-savings">{{ 'packages.savings_choice' | t }}</span>
         </div>
 
