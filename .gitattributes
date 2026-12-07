@@ -1,0 +1,4 @@
+# Shopify counts these files byte for byte (100 KB Liquid, 15 KB locale files).
+# Keep LF on every checkout so the size is the same on Windows.
+extensions/**/*.liquid text eol=lf
+extensions/**/*.json text eol=lf
