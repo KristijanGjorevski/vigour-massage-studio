@@ -326,7 +326,14 @@ To do:
 - [x] T8 The booking form's list shows the treatment names in the page's language (the block passes the translated names by
   handle; the calendar and dashboard keep the Macedonian names). The pain map's Book button selects the treatment by handle
   (`SERVICE_BY_ZONE`). The footer service links were already in both languages. `services-cards.mjs` now has 27 checks.
-- [ ] T9–T10 Programs: products with exercises (first video free, the rest locked until purchase), in both languages.
+- [x] T9 **Programs are Shopify products.** On first dashboard load the app creates the prototype's 4 programs (Здрав грб,
+  Врат и рамена, Силно колено, Мобилност 30+) as active Online Store products tagged `vigour-program`: package option
+  "Онлајн" / "Онлајн + студио" with MKD prices, digital (no shipping), description with who it is for and the weekly plan,
+  and metafields for weeks, videos, minutes a day, level and the studio note. Their exercises are `$app:exercise`
+  metaobjects (an intro video first, the free one; video IDs empty until Darko adds them). A "Програми" collection
+  (`/collections/programs`) picks them up by tag. English is registered for every text. Runs once: it never overwrites
+  edits and never brings back a deleted program. Needs the new `write_publications` scope.
+- [ ] T10 The programs section reads the collection: first video free, the rest locked until purchase, in both languages.
 - [ ] T11 Remove the old exercises route and the Program/Exercise tables.
 - [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
   cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards
