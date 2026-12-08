@@ -87,38 +87,6 @@ model GoogleAuth {
   updatedAt    DateTime @updatedAt
 }
 
-model Program {
-  id          String     @id @default(uuid())
-  shop        String
-  title       String
-  description String?
-  price       Float      @default(0) // in MKD (0 = free)
-  category    String     // "neck_shoulders", "lower_back", "full_body", "post_massage"
-  difficulty  String     @default("почетник")
-  sortOrder   Int        @default(0)
-  createdAt   DateTime   @default(now())
-  exercises   Exercise[]
-
-  @@index([shop])
-  @@index([category])
-}
-
-model Exercise {
-  id          String   @id @default(uuid())
-  shop        String
-  programId   String?
-  program     Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
-  title       String
-  description String?
-  videoId     String   // YouTube video ID or URL
-  duration    Int      // seconds
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-
-  @@index([shop])
-  @@index([programId])
-}
-
 model PainZone {
   id              String   @id @default(uuid())
   shop            String
