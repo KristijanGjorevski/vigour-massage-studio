@@ -18,8 +18,11 @@ export default function App() {
   return (
     <AppProvider embedded apiKey={apiKey}>
       <s-app-nav>
-        <s-link href="/app">Home</s-link>
-        <s-link href="/app/additional">Additional page</s-link>
+        {/* rel="home": the app name opens the dashboard; App nav supports it, the s-link types do not */}
+        <s-link href="/app" {...{ rel: "home" }}>
+          Home
+        </s-link>
+        <s-link href="/app/hours">Работно време</s-link>
       </s-app-nav>
       <Outlet />
     </AppProvider>
