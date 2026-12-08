@@ -10,9 +10,14 @@ import { authenticate } from "../shopify.server";
  * The shop comes from Shopify's signed query string, so callers can't spoof it.
  */
 export async function requireProxyShop(request: Request): Promise<string> {
-  const { session } = await authenticate.public.appProxy(request);
+  return (await requireProxyContext(request)).shop;
+}
+
+/** Like requireProxyShop, plus the shop's offline Admin API client (absent if no offline session). */
+export async function requireProxyContext(request: Request) {
+  const { session, admin } = await authenticate.public.appProxy(request);
   if (!session) {
     throw Response.json({ error: "App is not installed on this shop." }, { status: 401 });
   }
-  return session.shop;
+  return { shop: session.shop, admin };
 }

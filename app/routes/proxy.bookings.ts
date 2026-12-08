@@ -15,7 +15,8 @@ import {
   priceBooking,
 } from "../services/bookingPayment.server";
 import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
-import { requireProxyShop } from "../services/proxy.server";
+import { requireProxyContext } from "../services/proxy.server";
+import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
 import {
   WORKING_SLOTS,
   addDays,
@@ -32,73 +33,30 @@ const DEFAULT_DURATION_MIN = 60;
 const MAX_LEN = { name: 100, email: 254, phone: 40, notes: 1000 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Vigour Massage Studio Default Seed Services (from Flyer in MKD)
-const VIGOUR_SERVICES = [
-  {
-    name: "Релакс масажа - Цело тело",
-    description: "Нежни и флуидни движења за ослободување од акумулиран стрес, подобра циркулација и длабока смиреност за целото тело.",
-    price: 1300.0,
-    duration: 60,
-  },
-  {
-    name: "Спортска масажа - Цело тело",
-    description: "Длабоко-ткивен притисок, истегнување и таргетирање на мускулните јазли за забрзано закрепнување по тренинг.",
-    price: 1500.0,
-    duration: 60,
-  },
-  {
-    name: "Релакс масажа - Грб",
-    description: "Фокусиран третман на грбот, рамениот појас и вратот за брзо олеснување на затегнатоста од седење пред компјутер.",
-    price: 800.0,
-    duration: 45,
-  },
-  {
-    name: "Спортска масажа - Грб",
-    description: "Интензивна терапија за 'рбетниот столб, лопатките и трапезите. Го зголемува опсегот на движење.",
-    price: 1000.0,
-    duration: 45,
-  },
-  {
-    name: "Масажа на стапала (Рефлексологија)",
-    description: "Стимулација на акупресурните рефлексни точки на стапалото што го ослободува заморот и тежината во нозете.",
-    price: 500.0,
-    duration: 45,
-  },
-  {
-    name: "Премиум масажа - Цело тело напред и назад",
-    description: "Најкомплетниот спа ритуал: комбинација на терапевтски притисок и релакс техники за целото тело и скалпот.",
-    price: 2500.0,
-    duration: 75,
-  },
-];
-
 function json(body: unknown, status = 200) {
   // No caching: availability changes with every booking.
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-async function getOrSeedServices(shop: string) {
-  let services = await prisma.service.findMany({ where: { shop }, orderBy: { price: "asc" } });
-  if (services.length === 0) {
-    await prisma.service.createMany({ data: VIGOUR_SERVICES.map((s) => ({ shop, ...s })) });
-    services = await prisma.service.findMany({ where: { shop }, orderBy: { price: "asc" } });
-  }
-  return services;
-}
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const shop = await requireProxyShop(request);
+  const { shop, admin } = await requireProxyContext(request);
 
   const url = new URL(request.url);
   const dateStr = url.searchParams.get("date");
   const serviceId = url.searchParams.get("serviceId");
   const nextSlotReq = url.searchParams.get("nextSlot") === "true";
 
-  const services = await getOrSeedServices(shop);
+  await syncServices(shop, admin);
+  const services = await getActiveServices(shop);
 
-  // Next free slot for the hero banner (based on the entry-level service)
+  // Next free slot for the hero banner (based on the shortest, then cheapest, treatment)
   if (nextSlotReq) {
-    const featured = services[0];
+    const featured = services.reduce<(typeof services)[number] | undefined>(
+      (best, s) =>
+        !best || s.duration < best.duration || (s.duration === best.duration && s.price < best.price) ? s : best,
+      undefined,
+    );
     const next = await findNextFreeSlot(shop, featured?.duration ?? DEFAULT_DURATION_MIN);
     return json({
       success: true,
@@ -128,7 +86,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return json({ error: "Method not allowed" }, 405);
   }
 
-  const shop = await requireProxyShop(request);
+  const { shop, admin } = await requireProxyContext(request);
 
   try {
     const body = await request.json().catch(() => null);
@@ -170,7 +128,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return json({ error: "Термините можат да се резервираат до 60 дена однапред." }, 400);
     }
 
-    const service = await prisma.service.findFirst({ where: { id: serviceId, shop } });
+    // Price from the current Shopify treatment, not a copy up to a minute old
+    await syncServices(shop, admin, { force: true });
+    const service = await prisma.service.findFirst({ where: { id: serviceId, shop, active: true } });
     if (!service) {
       return json({ error: "Избраниот третман не постои. Освежете ја страната и обидете се повторно." }, 400);
     }
