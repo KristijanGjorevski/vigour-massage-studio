@@ -263,6 +263,8 @@ async function createDefaults(admin: AdminGraphql, state: ProgramState, result: 
       collection: {
         title,
         handle: PROGRAMS_COLLECTION.handle,
+        // Oldest first: the order the defaults are created in. The merchant can sort by hand instead.
+        sortOrder: "CREATED",
         sources: [
           {
             source: {
