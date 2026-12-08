@@ -76,7 +76,7 @@
             {% assign d_book = routes.root_url | append: '/pages/booking' | replace: '//', '/' %}
             <a href="{{ block.settings.booking_link | default: d_book }}"
                class="vm-btn-primary vm-rec-book-btn"
-               data-service-name="Релакс масажа - Грб">
+               data-service-name="relax-back">
               <span>{{ 'pain_map.rec_button' | t }}</span>
               {% render 'vigour-icons', name: 'chevron-right' %}
             </a>

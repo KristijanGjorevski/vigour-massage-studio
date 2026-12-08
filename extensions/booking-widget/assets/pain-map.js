@@ -5,16 +5,16 @@
 (function() {
   'use strict';
 
-  // The service the "Book for this area" button pre-selects. It is matched against the service names
-  // in the booking calendar, so it is not translated.
+  // The treatment the "Book for this area" button pre-selects, by its handle in Shopify
+  // (Content → Metaobjects → Vigour treatment). The booking form selects it from ?service=.
   const SERVICE_BY_ZONE = {
-    neck: 'Релакс масажа - Грб',
-    shoulders: 'Спортска масажа - Грб',
-    upper_back: 'Спортска масажа - Грб',
-    lower_back: 'Релакс масажа - Грб',
-    hips: 'Спортска масажа - Цело тело',
-    legs: 'Спортска масажа - Цело тело',
-    feet: 'Масажа на стапала'
+    neck: 'relax-back',
+    shoulders: 'sports-back',
+    upper_back: 'sports-back',
+    lower_back: 'relax-back',
+    hips: 'sports-full',
+    legs: 'sports-full',
+    feet: 'feet'
   };
 
   function initPainMap() {
@@ -138,7 +138,7 @@
                 const selectEl = bookingWidget.querySelector('select[name="serviceId"]');
                 if (selectEl) {
                   for (let i = 0; i < selectEl.options.length; i++) {
-                    if (selectEl.options[i].text.toLowerCase().includes(serviceName.toLowerCase())) {
+                    if (selectEl.options[i].dataset.key === serviceName) {
                       selectEl.selectedIndex = i;
                       selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                       break;
