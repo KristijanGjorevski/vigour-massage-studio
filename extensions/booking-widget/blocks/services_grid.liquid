@@ -29,104 +29,75 @@
     {%- endif -%}
 
     {%- liquid
-      assign badge_popular = 'services.badge_popular' | t
-      assign badge_intense = 'services.badge_intense' | t
-      assign badge_premium = 'services.badge_premium' | t
-      assign video_technique = 'services.video_technique' | t
-      assign video_ritual = 'services.video_ritual' | t
+      comment
+        Treatments come from Shopify (Content → Metaobjects → Vigour treatment), translated in
+        Translate & Adapt. Shopify returns them in no set order: sort by "Order on the page".
+      endcomment
+      assign treatments = metaobjects['$app:service'].values
+      assign order = ''
+      for s in treatments
+        assign pos = s.position.value | default: 999 | plus: 1000
+        assign order = order | append: pos | append: ':' | append: s.system.handle | append: ','
+      endfor
+      assign order = order | split: ',' | sort
     -%}
 
     <div class="vm-services-grid">
-
-      {% render 'service-card',
-        title: 'Релакс Масажа',
-        variant: 'Цело тело',
-        desc: 'Нежни, флуидни движења за ослободување од стрес, смирување на нервниот систем и подобрување на циркулацијата на целото тело.',
-        benefit: 'Длабока релаксација',
-        category: 'relax',
-        icon: 'spark',
-        badge: badge_popular,
-        video_label: video_technique,
-        minutes: 60,
-        amount: 1300,
-        booking_link: block.settings.booking_link,
-        service_id: 'Релакс масажа - Цело тело'
-      %}
-
-      {% render 'service-card',
-        title: 'Спортска Масажа',
-        variant: 'Цело тело',
-        desc: 'Длабоко-ткивен притисок, истегнување и таргетирање на мускулните јазли (trigger points) за забрзано закрепнување по тренинг или напор.',
-        benefit: 'Длабоко ткиво',
-        category: 'sports',
-        icon: 'shield',
-        badge: badge_intense,
-        badge_style: 'background: var(--vm-green-deep); color: var(--vm-white);',
-        media_style: 'background: linear-gradient(135deg, #192D29 0%, #243F3A 100%);',
-        video_label: video_technique,
-        minutes: 60,
-        amount: 1500,
-        booking_link: block.settings.booking_link,
-        service_id: 'Спортска масажа - Цело тело'
-      %}
-
-      {% render 'service-card',
-        title: 'Релакс Масажа',
-        variant: 'Грб & Врат',
-        desc: 'Фокусиран третман на грбот, рамениот појас и вратот за брзо олеснување на затегнатоста предизвикана од долго седење во канцеларија.',
-        benefit: 'Олеснување на грб',
-        category: 'relax',
-        icon: 'spark',
-        minutes: 45,
-        amount: 800,
-        booking_link: block.settings.booking_link,
-        service_id: 'Релакс масажа - Грб'
-      %}
-
-      {% render 'service-card',
-        title: 'Спортска Масажа',
-        variant: 'Грб & Рамена',
-        desc: "Интензивна терапија за 'рбетниот столб, лопатките и трапезите. Го зголемува опсегот на движење и ја намалува болката во мускулите.",
-        benefit: 'Терапевтски притисок',
-        category: 'sports',
-        icon: 'shield',
-        minutes: 45,
-        amount: 1000,
-        booking_link: block.settings.booking_link,
-        service_id: 'Спортска масажа - Грб'
-      %}
-
-      {% render 'service-card',
-        title: 'Масажа на Стапала',
-        variant: 'Рефлексологија',
-        desc: 'Стимулација на рефлексните точки на стапалата што го ослободува заморот во нозете и го стимулира балансот на целиот организам.',
-        benefit: 'Тешки нозе & циркулација',
-        category: 'special',
-        icon: 'spark',
-        minutes: 45,
-        amount: 500,
-        booking_link: block.settings.booking_link,
-        service_id: 'Масажа на стапала'
-      %}
-
-      {% render 'service-card',
-        title: 'Премиум Масажа',
-        variant: 'Цело тело напред & назад',
-        desc: 'Најкомплетниот спа ритуал: комбинација на терапевтски притисок и релакс техники за целото тело, рацете, нозете, вратот и скалпот.',
-        benefit: 'Комплетна регенерација',
-        category: 'special',
-        icon: 'spark',
-        badge: badge_premium,
-        badge_style: 'background: var(--vm-gold); color: var(--vm-green-dark);',
-        media_style: 'background: linear-gradient(135deg, #243F3A 0%, #192D29 100%);',
-        video_label: video_ritual,
-        pill_style: 'background: var(--vm-gold-soft); color: var(--vm-green-dark);',
-        minutes: 75,
-        amount: 2500,
-        booking_link: block.settings.booking_link,
-        service_id: 'Премиум масажа - Цело тело'
-      %}
-
+      {%- for item in order -%}
+        {%- assign handle = item | split: ':' | last -%}
+        {%- for s in treatments -%}
+          {%- if s.system.handle == handle -%}
+            {%- liquid
+              assign icon = 'spark'
+              if s.category.value == 'sports'
+                assign icon = 'shield'
+              endif
+              assign badge = blank
+              assign badge_style = blank
+              assign media_style = blank
+              assign video_label = blank
+              assign pill_style = blank
+              case s.badge.value
+                when 'popular'
+                  assign badge = 'services.badge_popular' | t
+                  assign video_label = 'services.video_technique' | t
+                when 'intense'
+                  assign badge = 'services.badge_intense' | t
+                  assign badge_style = 'background: var(--vm-green-deep); color: var(--vm-white);'
+                  assign media_style = 'background: linear-gradient(135deg, #192D29 0%, #243F3A 100%);'
+                  assign video_label = 'services.video_technique' | t
+                when 'premium'
+                  assign badge = 'services.badge_premium' | t
+                  assign badge_style = 'background: var(--vm-gold); color: var(--vm-green-dark);'
+                  assign media_style = 'background: linear-gradient(135deg, #243F3A 0%, #192D29 100%);'
+                  assign video_label = 'services.video_ritual' | t
+                  assign pill_style = 'background: var(--vm-gold-soft); color: var(--vm-green-dark);'
+              endcase
+            -%}
+            {% render 'service-card',
+              title: s.title.value,
+              variant: s.variant.value,
+              desc: s.description.value,
+              benefit: s.benefit.value,
+              category: s.category.value,
+              icon: icon,
+              badge: badge,
+              badge_style: badge_style,
+              media_style: media_style,
+              video_label: video_label,
+              pill_style: pill_style,
+              minutes: s.minutes.value,
+              amount: s.price.value,
+              booking_link: block.settings.booking_link,
+              service_id: s.system.handle
+            %}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- else -%}
+        {%- if request.design_mode -%}
+          <p>No treatments yet. Open the Vigour app once, or add them in Content → Metaobjects → Vigour treatment.</p>
+        {%- endif -%}
+      {%- endfor -%}
     </div>
 
     {%- if block.settings.show_card_discount -%}

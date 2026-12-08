@@ -68,7 +68,8 @@
                   for (let i = 0; i < selectEl.options.length; i++) {
                     const optText = selectEl.options[i].text.toLowerCase();
                     if (optText.includes(serviceName.toLowerCase()) || 
-                       (serviceId && selectEl.options[i].value === serviceId)) {
+                       (serviceId && selectEl.options[i].value === serviceId) ||
+                       selectEl.options[i].dataset.key === serviceName) {
                       selectEl.selectedIndex = i;
                       selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                       break;

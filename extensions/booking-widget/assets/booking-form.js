@@ -140,7 +140,8 @@
         const lowerTerm = term.toLowerCase();
         for (let i = 0; i < serviceSelect.options.length; i++) {
           const opt = serviceSelect.options[i];
-          if (opt.value === term || opt.text.toLowerCase().includes(lowerTerm)) {
+          // term: a treatment handle (services cards), the row id, or part of the name (older links)
+          if (opt.value === term || opt.dataset.key === term || opt.text.toLowerCase().includes(lowerTerm)) {
             serviceSelect.selectedIndex = i;
             updateServiceMeta();
             break;
@@ -171,7 +172,7 @@
           serviceSelect.innerHTML = servicesList
             .map(
               (s, i) =>
-                `<option value="${s.id}" ${i === 0 ? "selected" : ""}>
+                `<option value="${s.id}" data-key="${s.key || ""}" ${i === 0 ? "selected" : ""}>
                   ${s.name} — ${formatPrice(s.price)} (${t.minutes.replace("[number]", s.duration)})
                 </option>`
             )
