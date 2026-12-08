@@ -360,10 +360,11 @@ new clients.
 - [ ] 9.2 Move the contact details out of the code into Shopify, editable by the client in admin: phone, Viber, Instagram,
   address, map link, working hours, e-mail. Today the phone and Viber number are written into 7 places (contact section,
   footer, packages ×3, first-visit offer, booking form), and the contact section's address and map are placeholders ("Skopje").
-- [ ] 9.3 **Opening hours the client edits himself** (asked 2026-12-08: the hours change often). An "Opening hours" page in
-  the app (open/closed, from, to for each day; later days off) saves them in Shopify; the booking slots, the contact section
-  and "open now" all read them. Today three places disagree and none is right: `schedule.server.ts` (Mon–Fri 09–21,
-  Sat 10–16), the contact section texts (Mon–Fri 10–18, weekend closed). The real hours are in the client info file.
+- [x] 9.3 **Opening hours the client edits himself** (done 2026-12-09). The app's "Работно време" page (open/closed,
+  from, to for each day) saves them as an app-data metafield `vigour.opening_hours` on the app installation; the booking
+  slots, the contact section's hours lines and "open now" all read it. Defaults (Mon–Sat 10–22, Sun 12–18) are saved on
+  install. Booking follows a save at once; the contact page within about 3 minutes. A shop metafield was tried first, but
+  it reached the storefront 7+ minutes late and the MK and EN pages lagged differently. Later: days off.
 - [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
   e-mail, Google Calendar, card payment merchant account, Google Business Profile.
 
