@@ -323,13 +323,34 @@ To do:
   The cards are built from the treatments in Shopify, sorted by `position`; the badge picks the card's colours and video label.
   "Book appointment" links carry the handle (`?service=relax-full`) and the booking form selects the treatment by it. A new
   browser suite `services-cards.mjs` checks MK and EN (21 checks).
-- [ ] T8 Booking form, pain map and footer service links: use the treatment handles and the translated names (the booking form's
-  list still shows the Macedonian names in English), pain-map `SERVICE_BY_ZONE` by handle.
+- [x] T8 The booking form's list shows the treatment names in the page's language (the block passes the translated names by
+  handle; the calendar and dashboard keep the Macedonian names). The pain map's Book button selects the treatment by handle
+  (`SERVICE_BY_ZONE`). The footer service links were already in both languages. `services-cards.mjs` now has 27 checks.
 - [ ] T9–T10 Programs: products with exercises (first video free, the rest locked until purchase), in both languages.
 - [ ] T11 Remove the old exercises route and the Program/Exercise tables.
 - [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
-  cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards,
-  delivery method names (Стандардно, Експресна), filter labels (Достапност, Цена), the "Your Privacy Choices" page.
+  cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards
+  (package titles like "5× Спортска Масажа" are Macedonian in English), delivery method names (Стандардно, Експресна), filter
+  labels (Достапност, Цена), the "Your Privacy Choices" page.
+- [x] Pain map prices: each zone's price and minutes (e.g. "800 - 1,000 MKD", "45 min") are the lowest–highest of its
+  treatments in Shopify (`SERVICES_FOR_PRICE` in `pain-map.js`), so a price change in admin shows up there too; hidden when
+  the zone's treatments are gone. The zone texts stay in `pain-zones-mk|en.json`. Which treatments a zone recommends is still
+  set in code.
+
+#### Phase 9: Client information, in one place (added 2026-12-08)
+
+Goal: the store runs on the client's details and accounts, not the developer's, and a store for the next client needs no code
+changes. The collected details live **outside this repo** (it is public): `../client-info/<client>.md`, with `TEMPLATE.md` for
+new clients.
+
+- [ ] 9.1 Gather the client's details and content (checklist in the client file): address, hours, e-mail, photos, videos, texts.
+  Basics received 2026-12-08: store name, owner, mobile, Instagram, area, map link, working days (Mon–Sat).
+- [ ] 9.2 Move the contact details out of the code into Shopify, editable by the client in admin: phone, Viber, Instagram,
+  address, map link, working hours, e-mail. Today the phone and Viber number are written into 7 places (contact section,
+  footer, packages ×3, first-visit offer, booking form), and the contact section's address and map are placeholders ("Skopje").
+- [ ] 9.3 Working hours from the client's real schedule (`schedule.server.ts` still has Mon–Fri 09–21, Sat 10–16).
+- [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
+  e-mail, Google Calendar, card payment merchant account, Google Business Profile.
 
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
