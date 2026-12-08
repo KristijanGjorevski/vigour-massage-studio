@@ -4,73 +4,21 @@ import { useLoaderData, useFetcher } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
+import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
+import { ensureSeedContent } from "../services/seedContent.server";
 import { getAuthUrl } from "../services/googleCalendar.server";
 import styles from "../styles/dashboard.module.css";
 
 const ALLOWED_STATUSES = ["confirmed", "completed", "cancelled"];
 
-const VIGOUR_DEFAULT_SERVICES = [
-  {
-    name: "Релакс масажа - Цело тело",
-    description: "Нежни и флуидни движења за ослободување од стрес, подобра циркулација и релаксација.",
-    price: 1300.0,
-    duration: 60,
-  },
-  {
-    name: "Спортска масажа - Цело тело",
-    description: "Длабоко-ткивен притисок, истегнување и таргетирање на мускулните јазли.",
-    price: 1500.0,
-    duration: 60,
-  },
-  {
-    name: "Релакс масажа - Грб",
-    description: "Фокусиран третман на грбот, рамениот појас и вратот за олеснување на затегнатоста.",
-    price: 800.0,
-    duration: 45,
-  },
-  {
-    name: "Спортска масажа - Грб",
-    description: "Интензивна терапија за 'рбетниот столб, лопатките и трапезите.",
-    price: 1000.0,
-    duration: 45,
-  },
-  {
-    name: "Масажа на стапала (Рефлексологија)",
-    description: "Стимулација на акупресурните точки за олеснување на тежината во нозете.",
-    price: 500.0,
-    duration: 45,
-  },
-  {
-    name: "Премиум масажа - Цело тело напред и назад",
-    description: "Комплетен масажен ритуал напред и назад со длабинска регенерација.",
-    price: 2500.0,
-    duration: 75,
-  },
-];
-
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
   const shop = session.shop;
 
-  // Ensure Vigour services exist
-  let services = await prisma.service.findMany({
-    where: { shop },
-    orderBy: { price: "asc" },
-  });
-
-  if (services.length === 0) {
-    await prisma.service.createMany({
-      data: VIGOUR_DEFAULT_SERVICES.map((s) => ({
-        shop,
-        ...s,
-      })),
-    });
-
-    services = await prisma.service.findMany({
-      where: { shop },
-      orderBy: { price: "asc" },
-    });
-  }
+  // Treatments live in Shopify: create the defaults on first run, then mirror them for booking
+  await ensureSeedContent(shop, admin);
+  await syncServices(shop, admin, { force: true });
+  const services = await getActiveServices(shop);
 
   // Check Google Calendar Connection
   const googleAuth = await prisma.googleAuth.findUnique({
@@ -152,26 +100,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     }
   }
 
-  if (intent === "create_service") {
-    const name = formData.get("name") as string;
-    const description = formData.get("description") as string;
-    const price = parseFloat(formData.get("price") as string) || 0;
-    const duration = parseInt(formData.get("duration") as string, 10) || 60;
-
-    if (name && price > 0) {
-      await prisma.service.create({
-        data: {
-          shop,
-          name,
-          description: description || null,
-          price,
-          duration,
-        },
-      });
-      return { success: true, message: `Третманот "${name}" е успешно додаден` };
-    }
-  }
-
   return { success: false, error: "Невалидна акција" };
 };
 
@@ -181,7 +109,6 @@ export default function VigourDashboard() {
   const googleFetcher = useFetcher<{ success?: boolean; message?: string; googleAuthUrl?: string }>();
   const shopify = useAppBridge();
   const [activeTab, setActiveTab] = useState<"appointments" | "services" | "google" | "blocks">("appointments");
-  const [showNewServiceModal, setShowNewServiceModal] = useState(false);
 
   useEffect(() => {
     if (fetcher.data?.message && shopify) {
@@ -474,44 +401,21 @@ export default function VigourDashboard() {
         {/* Tab 2: Services & Pricing */}
         {activeTab === "services" && (
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", marginBottom: "16px", flexWrap: "wrap" }}>
               <h3 style={{ margin: 0, fontSize: "18px" }}>Актуелни Третмани во Vigour</h3>
-              <button
+              <a
+                href="shopify:admin/content/metaobjects"
+                target="_top"
                 className={styles.actionBtn}
-                style={{ background: "#243F3A", color: "#fff", borderColor: "#243F3A", padding: "8px 16px" }}
-                onClick={() => setShowNewServiceModal(!showNewServiceModal)}
+                style={{ background: "#243F3A", color: "#fff", borderColor: "#243F3A", padding: "8px 16px", textDecoration: "none" }}
               >
-                {showNewServiceModal ? "Затвори Форма" : "+ Додади Нов Третман"}
-              </button>
+                Уреди ги третманите во Shopify
+              </a>
             </div>
-
-            {showNewServiceModal && (
-              <fetcher.Form method="post" style={{ background: "#fff", border: "1px solid #e1e3e5", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
-                <input type="hidden" name="intent" value="create_service" />
-                <h4 style={{ margin: "0 0 14px 0" }}>Додади Нов Масажен Третман</h4>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "4px" }}>Име на третман *</label>
-                    <input type="text" name="name" required placeholder="на пр. Лимфна дренажа" style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #ccc", boxSizing: "border-box" }} />
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "4px" }}>Времетраење (минути) *</label>
-                    <input type="number" name="duration" defaultValue={60} required style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #ccc", boxSizing: "border-box" }} />
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "4px" }}>Цена (ден.) *</label>
-                    <input type="number" step="1" name="price" required placeholder="1200" style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #ccc", boxSizing: "border-box" }} />
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "4px" }}>Краток опис</label>
-                    <input type="text" name="description" placeholder="Придобивки од третманот" style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #ccc", boxSizing: "border-box" }} />
-                  </div>
-                </div>
-                <button type="submit" className={styles.actionBtn} style={{ background: "#243F3A", color: "#fff", borderColor: "#243F3A", padding: "8px 18px" }}>
-                  Зачувај Третман
-                </button>
-              </fetcher.Form>
-            )}
+            <p style={{ color: "#555", lineHeight: 1.6, margin: "0 0 20px 0" }}>
+              Третманите, цените и времетраењето се уредуваат во Shopify: Content → Metaobjects → Vigour treatment.
+              Англискиот превод е во апликацијата Translate & Adapt. Промените се гледаат на сајтот веднаш, а во формата за резервација за најмногу 15 минути.
+            </p>
 
             <div className={styles.servicesGrid}>
               {services.map((service) => (
