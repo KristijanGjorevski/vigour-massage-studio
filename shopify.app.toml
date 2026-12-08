@@ -7,8 +7,9 @@ embedded = true
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-# read_locales + write_translations: seed the English texts of the default treatments
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations"
+# read_locales + write_translations: seed the English texts of the default treatments and programs
+# write_publications: put the default program products and their collection on the Online Store
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations,write_publications"
 
 # Storefront → app: https://{shop}/apps/vigour/* is forwarded (signed) to {app}/proxy/*
 # Handled by app/routes/proxy.*.ts. Theme blocks call /apps/vigour/bookings etc.
@@ -107,7 +108,35 @@ access.storefront = "public_read"
 [product.metafields.app.level]
 name = "Program level"
 type = "single_line_text_field"
-validations.choices = ["beginner", "intermediate", "all"]
+validations.choices = ["beginner", "intermediate", "all", "after_injury"]
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.weeks]
+name = "Program length (weeks)"
+type = "number_integer"
+validations.min = 1
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.videos]
+name = "Program videos (count)"
+type = "number_integer"
+validations.min = 1
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.daily_minutes]
+name = "Minutes a day"
+type = "number_integer"
+validations.min = 1
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+# Shown on the "online + studio" package, e.g. "+ 3 sports back massages". Translatable.
+[product.metafields.app.studio_note]
+name = "Studio package note"
+type = "single_line_text_field"
 access.admin = "merchant_read_write"
 access.storefront = "public_read"
 
