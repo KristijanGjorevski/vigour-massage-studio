@@ -2,6 +2,9 @@
   A price in the store's language: 1300 -> "1.300 ден." (Macedonian) or "1,300 MKD" (English).
   The thousands separator and the currency text come from the locale files.
 
+  key (optional): locale key with a price placeholder. Use it instead of capturing this snippet
+  into a 't' parameter: Shopify wraps snippet output in HTML comments and 't' escapes them.
+
   Usage: {% render 'vigour-price', amount: 1300 %}
 {%- endcomment -%}
 {%- liquid
@@ -13,5 +16,9 @@
   else
     assign formatted = amount
   endif
+  assign price = 'common.price' | t: amount: formatted
+  if key
+    assign price = key | t: price: price
+  endif
 -%}
-{{- 'common.price' | t: amount: formatted -}}
+{{- price -}}

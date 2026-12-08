@@ -278,14 +278,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 10px 16px;
   font-size: 14.4px;
+  container-type: inline-size;
 }
 
 .vm-exercise-rec-left {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.vm-exercise-rec-card > .vm-monogram-pill {
+  flex-shrink: 0;
+}
+
+/* Narrow card: the "Видео" pill drops under the text, lined up with it (icon 38px + gap 12px) */
+@container (max-width: 340px) {
+  .vm-exercise-rec-left {
+    flex-basis: 100%;
+  }
+
+  .vm-exercise-rec-card > .vm-monogram-pill {
+    margin-left: 50px;
+  }
 }
 
 .vm-exercise-rec-icon {
