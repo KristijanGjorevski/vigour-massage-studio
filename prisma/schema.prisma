@@ -41,9 +41,15 @@ model Service {
   description      String?
   price            Float
   duration         Int           // minutes
+  /// Handle of the `$app:service` metaobject this row mirrors (e.g. "relax-full").
+  key              String?
+  /// False when the metaobject is gone. Rows are never deleted: appointments cascade.
+  active           Boolean       @default(true)
+  sortOrder        Int           @default(0)
   createdAt        DateTime      @default(now())
   appointments     Appointment[]
 
+  @@unique([shop, key])
   @@index([shop])
 }
 
