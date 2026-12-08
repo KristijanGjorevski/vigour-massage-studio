@@ -339,7 +339,8 @@ To do:
   the site's format (1.990 ден. / 1,990 MKD). "Programs shown" setting (1–8). App-owned fields are read as
   `product.metafields['$app']`: a bare `app` namespace is a public one. Its short labels sit in the block because `mk.json`
   is at its size limit. New browser suite `programs.mjs` (36 checks, MK + EN, real add to cart).
-- [ ] T11 Remove the old exercises route and the Program/Exercise tables.
+- [x] T11 Removed the old exercises route (`/apps/vigour/exercises`) and the Program/Exercise tables (migration
+  `20261209120000_remove_programs_exercises`); programs and exercises live only in Shopify now.
 - [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
   cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards
   (package titles like "5× Спортска Масажа" are Macedonian in English), delivery method names (Стандардно, Експресна), filter
@@ -371,7 +372,8 @@ new clients.
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
 - Remove template leftovers: `product.metafields.app.demo_info`, `metaobjects.app.example`, the "Additional page" route + nav link; review whether `write_products`/metaobject scopes are still needed.
-- Replace placeholder YouTube IDs `dQw4w9WgXcQ` in `programs_preview.liquid`, `video_reels.liquid` and `DEFAULT_PROGRAMS` (`proxy.exercises.ts`) with real Vigour videos.
+- Replace placeholder YouTube IDs `dQw4w9WgXcQ` in `video_reels.liquid` / `video-reels.js` with real Vigour videos; program
+  exercise videos are set on the `$app:exercise` entries in Shopify (video_id, empty until Darko sends them).
 - Storefront fallbacks: done. `hero-banner.js` (2.3) and `booking-form.js` (bug fixes below) no longer invent a time or a service; they show a message with Retry, Viber and phone.
 - Lint (`npm run lint`, 12 errors as of 2026-11-22): label/control association in the add-service form (`app._index.tsx`), `any` in `googleCalendar.server.ts`, React-hook naming in `booking-form.js`, unused variables in `hero-banner.js` and `programs-preview.js`, empty `catch` blocks in `vigour-header.js`.
 - Template leftovers in the repo root: Shopify's template `CHANGELOG.md` and `README.md` → replace the README with a project README; check whether `pnpm-workspace.yaml` is needed (the project uses npm).
