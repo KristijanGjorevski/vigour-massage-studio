@@ -173,3 +173,20 @@ export function defaultServiceRows(shop: string) {
     duration: s.minutes,
   }));
 }
+
+/**
+ * Default opening hours (studio time, Europe/Skopje), saved to Shopify on the first dashboard load.
+ * The client changes them on the app's "Работно време" page. Index 0 = Sunday, as in Date.getDay();
+ * null = closed that day.
+ */
+export const DEFAULT_OPENING_HOURS: { days: Array<{ open: string; close: string } | null> } = {
+  days: [
+    { open: "12:00", close: "18:00" },
+    { open: "10:00", close: "22:00" },
+    { open: "10:00", close: "22:00" },
+    { open: "10:00", close: "22:00" },
+    { open: "10:00", close: "22:00" },
+    { open: "10:00", close: "22:00" },
+    { open: "10:00", close: "22:00" },
+  ],
+};

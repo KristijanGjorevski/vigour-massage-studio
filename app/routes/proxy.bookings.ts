@@ -15,10 +15,10 @@ import {
   priceBooking,
 } from "../services/bookingPayment.server";
 import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
+import { getOpeningHours } from "../services/openingHours.server";
 import { requireProxyContext } from "../services/proxy.server";
 import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
 import {
-  WORKING_SLOTS,
   addDays,
   findNextFreeSlot,
   getAvailableSlots,
@@ -57,7 +57,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         !best || s.duration < best.duration || (s.duration === best.duration && s.price < best.price) ? s : best,
       undefined,
     );
-    const next = await findNextFreeSlot(shop, featured?.duration ?? DEFAULT_DURATION_MIN);
+    const hours = await getOpeningHours(shop, admin);
+    const next = await findNextFreeSlot(shop, hours, featured?.duration ?? DEFAULT_DURATION_MIN);
     return json({
       success: true,
       nextSlot: next && {
@@ -75,7 +76,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       return json({ error: "Невалиден датум." }, 400);
     }
     const selected = serviceId ? services.find((s) => s.id === serviceId) : undefined;
-    availableSlots = await getAvailableSlots(shop, dateStr, selected?.duration ?? DEFAULT_DURATION_MIN);
+    const hours = await getOpeningHours(shop, admin);
+    availableSlots = await getAvailableSlots(shop, hours, dateStr, selected?.duration ?? DEFAULT_DURATION_MIN);
   }
 
   return json({ success: true, shop, services, availableSlots });
@@ -120,7 +122,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return json({ error: "Промо-кодот не е валиден." }, 400);
     }
 
-    if (!isValidDateStr(date) || !isValidTimeStr(timeSlot) || !WORKING_SLOTS.includes(timeSlot)) {
+    if (!isValidDateStr(date) || !isValidTimeStr(timeSlot)) {
       return json({ error: "Невалиден датум или термин." }, 400);
     }
     const today = studioToday();
@@ -145,7 +147,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const price = priceBooking(service.price, paymentMethod, usesFirstVisitCode);
 
     // Re-check availability (DB + Google Calendar) at booking time
-    const freeSlots = await getAvailableSlots(shop, date, service.duration);
+    // Only start times inside today's opening hours are free slots
+    const hours = await getOpeningHours(shop, admin);
+    const freeSlots = await getAvailableSlots(shop, hours, date, service.duration);
     if (!freeSlots.includes(timeSlot)) {
       return json({ error: "Овој термин е веќе зафатен. Ве молиме изберете друг час." }, 409);
     }

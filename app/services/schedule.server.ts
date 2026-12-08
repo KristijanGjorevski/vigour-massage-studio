@@ -1,26 +1,29 @@
 import prisma from "../db.server";
 import { getBusyIntervals } from "./googleCalendar.server";
+import { timeToMinutes, type OpeningHours } from "./openingHours.server";
 
 /** All studio times are wall-clock times in Skopje (CET/CEST). */
 export const STUDIO_TZ = "Europe/Skopje";
 
-/** Hourly start times covering the prototype's opening-hours ranges. */
-export const WORKING_SLOTS = [
-  "09:00", "10:00", "11:00", "12:00", "13:00", "14:00",
-  "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00",
-];
+/** Minutes between bookable start times, counted from opening time. */
+const SLOT_STEP_MIN = 60;
 
-/** Studio opening hours (0 = Sunday, 6 = Saturday). */
-export function getStudioHours(dateStr: string): { open: number; close: number } | null {
-  const weekday = studioWeekday(dateStr);
-  if (weekday >= 1 && weekday <= 5) return { open: 9 * 60, close: 21 * 60 };
-  if (weekday === 6) return { open: 10 * 60, close: 16 * 60 };
-  return null;
+/** Opening and closing minute of a studio date, or null when the studio is closed that day. */
+export function getStudioHours(hours: OpeningHours, dateStr: string): { open: number; close: number } | null {
+  const day = hours.days[studioWeekday(dateStr)];
+  return day ? { open: timeToMinutes(day.open), close: timeToMinutes(day.close) } : null;
 }
 
-function timeToMinutes(timeStr: string): number {
-  const [hour, minute] = timeStr.split(":").map(Number);
-  return hour * 60 + minute;
+const toTime = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** Start times on a date where a treatment of `durationMin` ends by closing time. */
+export function slotStarts(hours: OpeningHours, dateStr: string, durationMin: number): string[] {
+  const day = getStudioHours(hours, dateStr);
+  if (!day) return [];
+  const starts: string[] = [];
+  for (let m = day.open; m + durationMin <= day.close; m += SLOT_STEP_MIN) starts.push(toTime(m));
+  return starts;
 }
 
 /** Day of the week for a "YYYY-MM-DD" studio date (0 = Sunday). */
@@ -130,18 +133,17 @@ async function getBusy(shop: string, range: Interval): Promise<Interval[]> {
  */
 export async function getAvailableSlots(
   shop: string,
+  hours: OpeningHours,
   dateStr: string,
   durationMin: number,
   now = new Date(),
 ): Promise<string[]> {
-  const hours = getStudioHours(dateStr);
-  if (!hours) return [];
+  const starts = slotStarts(hours, dateStr, durationMin);
+  if (starts.length === 0) return [];
   const earliest = new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000);
   const busy = await getBusy(shop, dayBounds(dateStr));
 
-  return WORKING_SLOTS.filter((slot) => {
-    const startMinutes = timeToMinutes(slot);
-    if (startMinutes < hours.open || startMinutes + durationMin > hours.close) return false;
+  return starts.filter((slot) => {
     const start = studioTimeToUtc(dateStr, slot);
     if (start < earliest) return false;
     const candidate = { start, end: new Date(start.getTime() + durationMin * 60_000) };
@@ -152,13 +154,14 @@ export async function getAvailableSlots(
 /** First free slot from today onward (studio time), or null if none in the search window. */
 export async function findNextFreeSlot(
   shop: string,
+  hours: OpeningHours,
   durationMin: number,
   now = new Date(),
 ): Promise<{ date: string; time: string } | null> {
   const today = studioToday(now);
   for (let i = 0; i < NEXT_SLOT_SEARCH_DAYS; i++) {
     const date = addDays(today, i);
-    const slots = await getAvailableSlots(shop, date, durationMin, now);
+    const slots = await getAvailableSlots(shop, hours, date, durationMin, now);
     if (slots.length > 0) return { date, time: slots[0] };
   }
   return null;
