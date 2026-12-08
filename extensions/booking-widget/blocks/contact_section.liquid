@@ -61,25 +61,62 @@
           </a>
         </div>
 
-        <div class="vm-hours-card">
-          <div class="vm-hours-title">
-            {% render 'vigour-icons', name: 'clock' %}
-            <span>{{ 'contact.hours_title' | t }}</span>
-            <span class="vm-open-now-pill" data-open-label="{{ 'contact.open_now' | t | escape }}" data-closed-label="{{ 'contact.closed_now' | t | escape }}">
-              {{ 'contact.closed_now' | t }}
-            </span>
-          </div>
-          <div class="vm-hours-list">
-            <div class="vm-hours-row highlight">
-              <span>{{ 'contact.hours_weekdays' | t }}</span>
-              <span>{{ 'contact.hours_weekdays_time' | t }}</span>
+        {%- comment -%} Hours from the app's Работно време page (app-data metafield); days[0] = Sunday. Same-hours days share a line. {%- endcomment -%}
+        {%- liquid
+        assign hours = app.metafields.vigour.opening_hours.value
+        assign groups = ''
+        assign g_first = ''
+        assign g_label = ''
+        assign g_text = ''
+        assign g_days = ''
+        if hours.days.size == 7
+          assign names = 'contact.hours_days' | t | split: ','
+          assign order = '1,2,3,4,5,6,0' | split: ','
+          for n in order
+            assign i = forloop.index | modulo: 7
+            assign d = hours.days[i]
+            assign text = 'contact.hours_closed' | t
+            if d
+              assign text = d.open | append: ' – ' | append: d.close
+            endif
+            assign name = names[forloop.index0]
+            if forloop.first or text != g_text
+              unless forloop.first
+                assign groups = groups | append: g_label | append: '|' | append: g_text | append: '|' | append: g_days | append: ';'
+              endunless
+              assign g_first = name
+              assign g_label = name
+              assign g_text = text
+              assign g_days = n
+            else
+              assign g_label = g_first | append: ' – ' | append: name
+              assign g_days = g_days | append: ',' | append: n
+            endif
+          endfor
+          assign groups = groups | append: g_label | append: '|' | append: g_text | append: '|' | append: g_days
+        endif
+        -%}
+        {%- if groups != blank -%}
+          <div class="vm-hours-card">
+            <div class="vm-hours-title">
+              {% render 'vigour-icons', name: 'clock' %}
+              <span>{{ 'contact.hours_title' | t }}</span>
+              <span class="vm-open-now-pill" data-hours="{{ hours | json | escape }}" data-open-label="{{ 'contact.open_now' | t | escape }}" data-closed-label="{{ 'contact.closed_now' | t | escape }}">
+                {{ 'contact.closed_now' | t }}
+              </span>
             </div>
-            <div class="vm-hours-row">
-              <span>{{ 'contact.hours_weekend' | t }}</span>
-              <span>{{ 'contact.hours_weekend_time' | t }}</span>
+            <div class="vm-hours-list">
+              {%- assign rows = groups | split: ';' -%}
+              {%- for row in rows -%}
+                {%- assign cells = row | split: '|' -%}
+                <div class="vm-hours-row" data-days="{{ cells[2] }}">
+                  <span>{{ cells[0] }}</span>
+                  <span>{{ cells[1] }}</span>
+                </div>
+              {%- endfor -%}
             </div>
           </div>
-        </div>
+        {%- endif -%}
 
       </div>
 
