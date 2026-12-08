@@ -117,16 +117,34 @@ export async function applyServiceEntries(shop: string, entries: ServiceEntry[])
   ]);
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Brings the table up to date with Shopify. Cached for 15 minutes per shop; `force` skips the
  * cache (used right before a booking is priced, so the price charged is the price shown).
+ *
+ * An empty list leaves the table as it is and is not cached, so the next request asks again:
+ * right after treatments are created, Shopify's list can still be empty for a moment.
+ * `retriesIfEmpty` asks again within this call (used just after the defaults are created).
  */
-export async function syncServices(shop: string, admin: AdminGraphql | undefined, { force = false } = {}) {
+export async function syncServices(
+  shop: string,
+  admin: AdminGraphql | undefined,
+  { force = false, retriesIfEmpty = 0, retryDelayMs = 1000 } = {},
+) {
   if (!admin) return;
   const now = Date.now();
   if (!force && now - (lastSync.get(shop) ?? 0) < SYNC_TTL_MS) return;
-  const entries = await fetchServiceEntries(admin);
+  let entries = await fetchServiceEntries(admin);
+  for (let i = 0; i < retriesIfEmpty && entries?.length === 0; i++) {
+    await sleep(retryDelayMs);
+    entries = await fetchServiceEntries(admin);
+  }
   if (!entries) return; // Shopify unreachable: try again on the next request
+  if (entries.length === 0) {
+    lastSync.delete(shop); // nothing to copy yet: ask again on the next request
+    return;
+  }
   await applyServiceEntries(shop, entries);
   lastSync.set(shop, now);
 }

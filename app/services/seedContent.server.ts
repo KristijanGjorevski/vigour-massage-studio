@@ -167,16 +167,21 @@ export async function seedDefaultServices(admin: AdminGraphql): Promise<SeedResu
 
 const seededShops = new Set<string>();
 
-/** Seeds once per shop per server start; never throws (the dashboard must still load). */
+/**
+ * Seeds once per shop per server start; never throws (the dashboard must still load).
+ * Returns how many treatments were created in this call.
+ */
 export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
-  if (seededShops.has(shop)) return;
+  if (seededShops.has(shop)) return 0;
   try {
     const result = await seedDefaultServices(admin);
     if (result.created.length || result.translatedFields) console.log(`Vigour seed for ${shop}:`, result);
     if (result.errors.length) console.error(`Vigour seed errors for ${shop}:`, result.errors);
     // Until English can be added (Macedonian not primary yet), try again on the next dashboard load
     if (result.englishChecked && result.errors.length === 0) seededShops.add(shop);
+    return result.created.length;
   } catch (error) {
     console.error(`Vigour seed for ${shop} failed`, error);
+    return 0;
   }
 }

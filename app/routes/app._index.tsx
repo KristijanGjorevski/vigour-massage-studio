@@ -16,8 +16,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const shop = session.shop;
 
   // Treatments live in Shopify: create the defaults on first run, then mirror them for booking
-  await ensureSeedContent(shop, admin);
-  await syncServices(shop, admin, { force: true });
+  const created = await ensureSeedContent(shop, admin);
+  // Just-created treatments can take a moment to show up in Shopify's list: ask up to 3 more times
+  await syncServices(shop, admin, { force: true, retriesIfEmpty: created > 0 ? 3 : 0 });
   const services = await getActiveServices(shop);
 
   // Check Google Calendar Connection
