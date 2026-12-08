@@ -316,13 +316,15 @@ Done so far (branch `feat/translatable-services-programs`, not committed yet):
   sort them by the `position` field.
 
 To do:
-- [ ] **Fix:** reading the list right after creating the treatments can return an empty list; the app then keeps its old copy
-  (on 2026-12-08 the booking form offered only a deleted test treatment until a manual re-sync). An empty list must not count as a
-  finished check, and the dashboard should read the list once more after creating the treatments.
-- [ ] T7 **Services cards in both languages** (seen 2026-12-08: the cards on Услуги are Macedonian in the English version too):
-  build the cards from the treatments in Shopify (title, variant, description, benefit, minutes, price, category, badge), sorted by
-  `position`.
-- [ ] T8 Booking form, pain map and footer service links: use the treatment handles and the translated names, `?service=` by handle.
+- [x] **Fix:** reading the list right after creating the treatments can return an empty list; the app then kept its old copy
+  (on 2026-12-08 the booking form offered only a deleted test treatment until a manual re-sync). An empty list is no longer
+  cached, and the dashboard asks up to 3 more times after creating the treatments.
+- [x] T7 **Services cards in both languages** (seen 2026-12-08: the cards on Услуги were Macedonian in the English version too).
+  The cards are built from the treatments in Shopify, sorted by `position`; the badge picks the card's colours and video label.
+  "Book appointment" links carry the handle (`?service=relax-full`) and the booking form selects the treatment by it. A new
+  browser suite `services-cards.mjs` checks MK and EN (21 checks).
+- [ ] T8 Booking form, pain map and footer service links: use the treatment handles and the translated names (the booking form's
+  list still shows the Macedonian names in English), pain-map `SERVICE_BY_ZONE` by handle.
 - [ ] T9–T10 Programs: products with exercises (first video free, the rest locked until purchase), in both languages.
 - [ ] T11 Remove the old exercises route and the Program/Exercise tables.
 - [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
