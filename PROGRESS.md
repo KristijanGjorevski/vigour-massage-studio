@@ -298,6 +298,37 @@ Decided 2026-11-23: these stay as they are until the end, because texts, massage
 - [x] Programs cards: grid minimum is now `min(100%, 300px)` and padding, gap and title size scale with the screen, so no card is ever wider than the screen.
 - [x] Booking form: when the calendar can't be reached it shows a message (Retry, Viber, phone) instead of made-up services and times. If only the slots for a chosen date fail, it shows a message with Retry inside the form.
 
+#### Phase 8: Every text on the site in both languages (started 2026-12-07)
+
+Goal: switching MK/EN changes **every** text on the site, including the content Darko edits. Content moves into Shopify, where Darko
+edits it in admin and translates it in Translate & Adapt. Locale files stay for the short interface texts only.
+
+Done so far (branch `feat/translatable-services-programs`, not committed yet):
+- [x] Store languages: Macedonian is the default, English is published under `/en` (switched 2026-12-08). The Macedonian texts lost
+  in the switch were restored: 13 theme texts (404, cart, collections, password, product), page titles (Услуги, Програми, Резервација,
+  Продавница, Контакт) and the home collection (Почетна страница), each with its English translation.
+- [x] T1 Treatment and exercise types in Shopify (`$app:service`, `$app:exercise`, program product fields) in `shopify.app.toml`.
+- [x] T2–T5 The 6 default treatments in one shared file (`app/content/defaults.server.ts`). They are created in Shopify on first
+  dashboard load with their English translations, and copied into the Service table for booking (cached 15 min, checked again before
+  every booking). The dashboard's add-service form is replaced by a link to Shopify admin.
+- [x] Step-1 test (2026-12-08): the theme block reads the treatments with `metaobjects['$app:service']` and gets English in `/en`
+  ("Foot Massage") and Macedonian on the default site ("Масажа на Стапала"). Shopify returns them in no set order, so blocks must
+  sort them by the `position` field.
+
+To do:
+- [ ] **Fix:** reading the list right after creating the treatments can return an empty list; the app then keeps its old copy
+  (on 2026-12-08 the booking form offered only a deleted test treatment until a manual re-sync). An empty list must not count as a
+  finished check, and the dashboard should read the list once more after creating the treatments.
+- [ ] T7 **Services cards in both languages** (seen 2026-12-08: the cards on Услуги are Macedonian in the English version too):
+  build the cards from the treatments in Shopify (title, variant, description, benefit, minutes, price, category, badge), sorted by
+  `position`.
+- [ ] T8 Booking form, pain map and footer service links: use the treatment handles and the translated names, `?service=` by handle.
+- [ ] T9–T10 Programs: products with exercises (first video free, the rest locked until purchase), in both languages.
+- [ ] T11 Remove the old exercises route and the Program/Exercise tables.
+- [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
+  cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards,
+  delivery method names (Стандардно, Експресна), filter labels (Достапност, Цена), the "Your Privacy Choices" page.
+
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
 - Remove template leftovers: `product.metafields.app.demo_info`, `metaobjects.app.example`, the "Additional page" route + nav link; review whether `write_products`/metaobject scopes are still needed.
