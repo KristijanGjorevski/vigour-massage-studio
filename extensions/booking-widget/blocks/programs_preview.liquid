@@ -2,40 +2,15 @@
 {{ 'programs-preview.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
-  Programs come from the "programs" collection (products tagged vigour-program, created by the app).
-  Title, description, packages, prices and exercises are edited in Shopify; English via Translate & Adapt.
-  The first exercise is the free preview. The others are listed locked: their video IDs never reach the page.
-  The short labels below live here because locales/mk.json is at its 15 KB upload limit.
+  Programs: the "programs" collection (edited in Shopify). The first exercise is the free preview; the others
+  are listed locked, without video IDs. Labels are here because locales/mk.json is at its 15 KB limit.
+  lbl: 0 weeks, 1 videos, 2 min a day, 3 preview, 4 exercises, 5 free, 6 locked, 7 choose, 8 buy, 9-12 levels.
 {%- endcomment -%}
 {%- liquid
   if request.locale.iso_code == 'mk'
-    assign l_weeks = 'недели'
-    assign l_videos = 'видеа'
-    assign l_daily = 'мин дневно'
-    assign l_preview = 'Погледни преглед'
-    assign l_exercises = 'Вежби во програмата'
-    assign l_free = 'Бесплатно'
-    assign l_locked = 'Се отклучува по купувањето'
-    assign l_choose = 'Избери пакет'
-    assign l_buy = 'Купи програма'
-    assign l_beginner = 'Почетно ниво'
-    assign l_intermediate = 'Средно ниво'
-    assign l_all = 'Сите нивоа'
-    assign l_after_injury = 'После повреда'
+    assign lbl = 'недели|видеа|мин дневно|Погледни преглед|Вежби во програмата|Бесплатно|Се отклучува по купувањето|Избери пакет|Купи програма|Почетно ниво|Средно ниво|Сите нивоа|После повреда' | split: '|'
   else
-    assign l_weeks = 'weeks'
-    assign l_videos = 'videos'
-    assign l_daily = 'min a day'
-    assign l_preview = 'Watch the preview'
-    assign l_exercises = 'Exercises in the program'
-    assign l_free = 'Free'
-    assign l_locked = 'Unlocks after purchase'
-    assign l_choose = 'Choose a package'
-    assign l_buy = 'Buy the program'
-    assign l_beginner = 'Beginner'
-    assign l_intermediate = 'Intermediate'
-    assign l_all = 'All levels'
-    assign l_after_injury = 'After an injury'
+    assign lbl = 'weeks|videos|min a day|Watch the preview|Exercises in the program|Free|Unlocks after purchase|Choose a package|Buy the program|Beginner|Intermediate|All levels|After an injury' | split: '|'
   endif
   assign programs = collections['programs'].products
 -%}
@@ -72,13 +47,13 @@
           assign tone = forloop.index0 | modulo: 4 | plus: 1
           case mf.level.value
             when 'beginner'
-              assign level = l_beginner
+              assign level = lbl[9]
             when 'intermediate'
-              assign level = l_intermediate
+              assign level = lbl[10]
             when 'after_injury'
-              assign level = l_after_injury
+              assign level = lbl[12]
             when 'all'
-              assign level = l_all
+              assign level = lbl[11]
             else
               assign level = blank
           endcase
@@ -86,9 +61,9 @@
         -%}
         <article class="vm-prog">
           {%- if intro_video != blank -%}
-            <button type="button" class="vm-prog-vis vm-tone-{{ tone }} vm-open-video-btn" data-video-id="{{ intro_video | escape }}" aria-label="{{ l_preview }}: {{ product.title | escape }}">
+            <button type="button" class="vm-prog-vis vm-tone-{{ tone }} vm-open-video-btn" data-video-id="{{ intro_video | escape }}" aria-label="{{ lbl[3] }}: {{ product.title | escape }}">
               <span class="vm-prog-play">{% render 'vigour-icons', name: 'play' %}</span>
-              <span class="vm-prog-cap"><span>{{ l_preview }}</span>{% if intro %}<span>{{ intro_len }}</span>{% endif %}</span>
+              <span class="vm-prog-cap"><span>{{ lbl[3] }}</span>{% if intro %}<span>{{ intro_len }}</span>{% endif %}</span>
             </button>
           {%- else -%}
             <div class="vm-prog-vis vm-tone-{{ tone }}" aria-hidden="true"></div>
@@ -96,9 +71,9 @@
 
           <div class="vm-prog-body">
             <div class="vm-prog-meta">
-              {%- if mf.weeks.value -%}<span>{{ mf.weeks.value }} {{ l_weeks }}</span>{%- endif -%}
-              {%- if mf.videos.value -%}<span>{{ mf.videos.value }} {{ l_videos }}</span>{%- endif -%}
-              {%- if mf.daily_minutes.value -%}<span>{{ mf.daily_minutes.value }} {{ l_daily }}</span>{%- endif -%}
+              {%- if mf.weeks.value -%}<span>{{ mf.weeks.value }} {{ lbl[0] }}</span>{%- endif -%}
+              {%- if mf.videos.value -%}<span>{{ mf.videos.value }} {{ lbl[1] }}</span>{%- endif -%}
+              {%- if mf.daily_minutes.value -%}<span>{{ mf.daily_minutes.value }} {{ lbl[2] }}</span>{%- endif -%}
               {%- if level != blank -%}<span>{{ level }}</span>{%- endif -%}
             </div>
             <h3 class="vm-prog-title">{{ product.title | escape }}</h3>
@@ -106,7 +81,7 @@
 
             {%- if exercises.size > 0 -%}
               <details class="vm-prog-exercises">
-                <summary>{{ l_exercises }}</summary>
+                <summary>{{ lbl[4] }}</summary>
                 <ol>
                   {%- for ex in exercises -%}
                     {%- liquid
@@ -114,23 +89,18 @@
                       assign ss = secs | modulo: 60 | prepend: '0' | slice: -2, 2
                       assign len = secs | divided_by: 60 | append: ':' | append: ss
                     -%}
-                    {%- if forloop.first -%}
-                      <li class="vm-prog-ex is-free">
-                        {%- if ex.video_id.value != blank -%}
-                          <button type="button" class="vm-prog-ex-name vm-open-video-btn" data-video-id="{{ ex.video_id.value | escape }}">{% render 'vigour-icons', name: 'play' %}<span>{{ ex.title.value | escape }}</span></button>
-                        {%- else -%}
-                          <span class="vm-prog-ex-name">{% render 'vigour-icons', name: 'play' %}<span>{{ ex.title.value | escape }}</span></span>
-                        {%- endif -%}
-                        <span class="vm-prog-ex-tag">{{ l_free }}</span>
-                        {%- if ex.minutes.value -%}<span class="vm-prog-ex-len">{{ len }}</span>{%- endif -%}
-                      </li>
-                    {%- else -%}
-                      <li class="vm-prog-ex is-locked">
-                        <span class="vm-prog-ex-name" title="{{ l_locked }}">{% render 'vigour-icons', name: 'lock' %}<span>{{ ex.title.value | escape }}</span></span>
-                        <span class="vm-visually-hidden">{{ l_locked }}</span>
-                        {%- if ex.minutes.value -%}<span class="vm-prog-ex-len">{{ len }}</span>{%- endif -%}
-                      </li>
-                    {%- endif -%}
+                    <li class="vm-prog-ex {% if forloop.first %}is-free{% else %}is-locked{% endif %}">
+                      {%- if forloop.first and ex.video_id.value != blank -%}
+                        <button type="button" class="vm-prog-ex-name vm-open-video-btn" data-video-id="{{ ex.video_id.value | escape }}">
+                      {%- else -%}
+                        <span class="vm-prog-ex-name"{% unless forloop.first %} title="{{ lbl[6] }}"{% endunless %}>
+                      {%- endif -%}
+                      {%- if forloop.first %}{% render 'vigour-icons', name: 'play' %}{% else %}{% render 'vigour-icons', name: 'lock' %}{% endif -%}
+                      <span>{{ ex.title.value | escape }}</span>
+                      {%- if forloop.first and ex.video_id.value != blank %}</button>{% else %}</span>{% endif -%}
+                      {%- if forloop.first -%}<span class="vm-prog-ex-tag">{{ lbl[5] }}</span>{%- else -%}<span class="vm-visually-hidden">{{ lbl[6] }}</span>{%- endif -%}
+                      {%- if ex.minutes.value -%}<span class="vm-prog-ex-len">{{ len }}</span>{%- endif -%}
+                    </li>
                   {%- endfor -%}
                 </ol>
               </details>
@@ -138,7 +108,7 @@
 
             {%- form 'product', product, class: 'vm-prog-buy' -%}
               <fieldset class="vm-prog-tiers">
-                <legend class="vm-visually-hidden">{{ l_choose }}</legend>
+                <legend class="vm-visually-hidden">{{ lbl[7] }}</legend>
                 {%- for variant in product.variants -%}
                   {%- assign amount = variant.price | divided_by: 100 -%}
                   <label class="vm-prog-tier">
@@ -154,7 +124,7 @@
               <div class="vm-prog-buy-row">
                 {%- assign amount = product.selected_or_first_available_variant.price | divided_by: 100 -%}
                 <span class="vm-prog-price" aria-live="polite">{% render 'vigour-price', amount: amount %}</span>
-                <button type="submit" class="vm-btn-primary">{{ l_buy }}</button>
+                <button type="submit" class="vm-btn-primary">{{ lbl[8] }}</button>
               </div>
             {%- endform -%}
           </div>
@@ -169,7 +139,7 @@
     <div class="vm-video-modal" aria-hidden="true">
       <div class="vm-video-modal-content">
         <button type="button" class="vm-video-modal-close" aria-label="{{ 'common.close_video' | t | escape }}">✕</button>
-        <iframe class="vm-video-iframe" title="{{ l_preview }}" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <iframe class="vm-video-iframe" title="{{ lbl[3] }}" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
       </div>
     </div>
 
