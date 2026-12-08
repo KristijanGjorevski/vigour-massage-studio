@@ -169,11 +169,14 @@
           if (!data.services || data.services.length === 0) throw new Error("No services returned");
 
           servicesList = data.services;
+          // Names in the page's language when the page knows the treatment; texts are escaped (typed in Shopify admin)
+          const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+          const label = (s) => (t.names && s.key && t.names[s.key]) || s.name;
           serviceSelect.innerHTML = servicesList
             .map(
               (s, i) =>
-                `<option value="${s.id}" data-key="${s.key || ""}" ${i === 0 ? "selected" : ""}>
-                  ${s.name} — ${formatPrice(s.price)} (${t.minutes.replace("[number]", s.duration)})
+                `<option value="${esc(s.id)}" data-key="${esc(s.key || "")}" ${i === 0 ? "selected" : ""}>
+                  ${esc(label(s))} — ${formatPrice(s.price)} (${t.minutes.replace("[number]", s.duration)})
                 </option>`
             )
             .join("");

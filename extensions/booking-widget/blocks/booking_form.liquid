@@ -156,7 +156,15 @@
     "price": {{ 'common.price' | t: amount: '[amount]' | json }},
     "thousandsSeparator": {{ 'common.thousands_separator' | t | json }},
     "minutes": {{ 'common.minutes' | t: number: '[number]' | json }},
-    "retry": {{ 'booking.retry' | t | json }}
+    "retry": {{ 'booking.retry' | t | json }},
+    "names": {
+      {%- comment -%} Treatment names in the page's language, by handle (the booking API sends the Macedonian ones) {%- endcomment -%}
+      {%- for s in metaobjects['$app:service'].values -%}
+        {%- assign n = s.title.value -%}
+        {%- if s.variant.value != blank -%}{%- assign n = n | append: ' - ' | append: s.variant.value -%}{%- endif -%}
+        {{ s.system.handle | json }}: {{ n | json }}{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    }
   }
 </script>
 
