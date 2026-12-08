@@ -8,6 +8,7 @@
  */
 import { DEFAULT_SERVICES, type DefaultService } from "../content/defaults.server";
 import type { AdminGraphql } from "./serviceCatalog.server";
+import { seedDefaultPrograms } from "./seedPrograms.server";
 
 const HANDLES_QUERY = `#graphql
   query VigourServiceHandles {
@@ -69,7 +70,7 @@ const TRANSLATE_MUTATION = `#graphql
 
 const TRANSLATED_FIELDS = ["title", "variant", "description", "benefit"] as const;
 
-async function gql(admin: AdminGraphql, query: string, variables?: Record<string, unknown>) {
+export async function gql(admin: AdminGraphql, query: string, variables?: Record<string, unknown>) {
   const res = await admin.graphql(query, variables ? { variables } : undefined);
   const body = await res.json();
   if (body?.errors) throw new Error(`Admin API error: ${JSON.stringify(body.errors)}`);
@@ -92,31 +93,49 @@ function serviceFields(s: DefaultService) {
 }
 
 /** English is registered only when Macedonian is the store's primary language and English is published. */
-async function englishIsTranslation(admin: AdminGraphql) {
+export async function englishIsTranslation(admin: AdminGraphql) {
   const data = await gql(admin, LOCALES_QUERY);
   const locales: Array<{ locale: string; primary: boolean; published: boolean }> = data?.shopLocales ?? [];
   const primary = locales.find((l) => l.primary)?.locale;
   return primary === "mk" && locales.some((l) => l.locale === "en" && l.published);
 }
 
-/** Adds missing English to one default treatment. Returns how many fields were translated. */
-async function addMissingEnglish(admin: AdminGraphql, id: string, s: DefaultService) {
+export type EnglishField = { key: string; mk: string; en: string };
+
+/** Ignores whitespace between tags and at the ends, which Shopify may change when it saves HTML. */
+const sameText = (a: string, b: string) => {
+  const norm = (s: string) => s.replace(/>\s+</g, "><").trim();
+  return norm(a) === norm(b);
+};
+
+/**
+ * Adds English to the fields of one Shopify resource that still hold the default Macedonian text
+ * and have no English yet, so the merchant's own edits and translations stay.
+ * Returns how many fields were translated.
+ */
+export async function addMissingEnglishTo(admin: AdminGraphql, id: string, fields: EnglishField[], label: string) {
   const data = await gql(admin, TRANSLATABLE_QUERY, { id });
   const resource = data?.translatableResource;
   const content: Array<{ key: string; value: string | null; digest: string | null }> = resource?.translatableContent ?? [];
   const hasEnglish = new Set<string>((resource?.translations ?? []).map((t: { key: string }) => t.key));
-  const translations = TRANSLATED_FIELDS.flatMap((key) => {
-    const c = content.find((x) => x.key === key);
-    const stillDefault = c?.value === s.mk[key];
-    return c?.digest && stillDefault && !hasEnglish.has(key)
-      ? [{ locale: "en", key, value: s.en[key], translatableContentDigest: c.digest }]
+  const translations = fields.flatMap((f) => {
+    const c = content.find((x) => x.key === f.key);
+    const stillDefault = c?.value != null && sameText(c.value, f.mk);
+    return c?.digest && stillDefault && !hasEnglish.has(f.key)
+      ? [{ locale: "en", key: f.key, value: f.en, translatableContentDigest: c.digest }]
       : [];
   });
   if (translations.length === 0) return 0;
   const result = await gql(admin, TRANSLATE_MUTATION, { id, translations });
   const errors = result?.translationsRegister?.userErrors ?? [];
-  if (errors.length) throw new Error(`English for ${s.key} not saved: ${JSON.stringify(errors)}`);
+  if (errors.length) throw new Error(`English for ${label} not saved: ${JSON.stringify(errors)}`);
   return translations.length;
+}
+
+/** Adds missing English to one default treatment. Returns how many fields were translated. */
+function addMissingEnglish(admin: AdminGraphql, id: string, s: DefaultService) {
+  const fields = TRANSLATED_FIELDS.map((key) => ({ key, mk: s.mk[key], en: s.en[key] }));
+  return addMissingEnglishTo(admin, id, fields, s.key);
 }
 
 export interface SeedResult {
@@ -173,15 +192,31 @@ const seededShops = new Set<string>();
  */
 export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
   if (seededShops.has(shop)) return 0;
+  let created = 0;
+  let done = true;
   try {
     const result = await seedDefaultServices(admin);
     if (result.created.length || result.translatedFields) console.log(`Vigour seed for ${shop}:`, result);
     if (result.errors.length) console.error(`Vigour seed errors for ${shop}:`, result.errors);
     // Until English can be added (Macedonian not primary yet), try again on the next dashboard load
-    if (result.englishChecked && result.errors.length === 0) seededShops.add(shop);
-    return result.created.length;
+    done = result.englishChecked && result.errors.length === 0;
+    created = result.created.length;
   } catch (error) {
-    console.error(`Vigour seed for ${shop} failed`, error);
-    return 0;
+    console.error(`Vigour seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
+    done = false;
   }
+  try {
+    const programs = await seedDefaultPrograms(admin);
+    if (programs.created.length || programs.collectionCreated || programs.translatedFields) {
+      console.log(`Vigour programs seed for ${shop}:`, programs);
+    }
+    if (programs.errors.length) console.error(`Vigour programs seed errors for ${shop}:`, programs.errors);
+    done = done && programs.englishChecked && programs.errors.length === 0;
+  } catch (error) {
+    // e.g. the write_publications scope is not approved yet: try again on the next dashboard load
+    console.error(`Vigour programs seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
+    done = false;
+  }
+  if (done) seededShops.add(shop);
+  return created;
 }
