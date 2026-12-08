@@ -333,7 +333,12 @@ To do:
   metaobjects (an intro video first, the free one; video IDs empty until Darko adds them). A "Програми" collection
   (`/collections/programs`) picks them up by tag. English is registered for every text. Runs once: it never overwrites
   edits and never brings back a deleted program. Needs the new `write_publications` scope.
-- [ ] T10 The programs section reads the collection: first video free, the rest locked until purchase, in both languages.
+- [x] T10 **The programs section shows the program products** from the "programs" collection (oldest first), like the
+  prototype: preview, weeks / videos / minutes a day / level, the description, the exercise list (the first free, the rest
+  locked: their video IDs never reach the page), the two packages with prices, and Buy (Shopify's product form). Prices use
+  the site's format (1.990 ден. / 1,990 MKD). "Programs shown" setting (1–8). App-owned fields are read as
+  `product.metafields['$app']`: a bare `app` namespace is a public one. Its short labels sit in the block because `mk.json`
+  is at its size limit. New browser suite `programs.mjs` (36 checks, MK + EN, real add to cart).
 - [ ] T11 Remove the old exercises route and the Program/Exercise tables.
 - [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
   cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards
@@ -355,7 +360,10 @@ new clients.
 - [ ] 9.2 Move the contact details out of the code into Shopify, editable by the client in admin: phone, Viber, Instagram,
   address, map link, working hours, e-mail. Today the phone and Viber number are written into 7 places (contact section,
   footer, packages ×3, first-visit offer, booking form), and the contact section's address and map are placeholders ("Skopje").
-- [ ] 9.3 Working hours from the client's real schedule (`schedule.server.ts` still has Mon–Fri 09–21, Sat 10–16).
+- [ ] 9.3 **Opening hours the client edits himself** (asked 2026-12-08: the hours change often). An "Opening hours" page in
+  the app (open/closed, from, to for each day; later days off) saves them in Shopify; the booking slots, the contact section
+  and "open now" all read them. Today three places disagree and none is right: `schedule.server.ts` (Mon–Fri 09–21,
+  Sat 10–16), the contact section texts (Mon–Fri 10–18, weekend closed). The real hours are in the client info file.
 - [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
   e-mail, Google Calendar, card payment merchant account, Google Business Profile.
 
