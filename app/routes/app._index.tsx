@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useFetcher } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
@@ -7,6 +7,8 @@ import prisma from "../db.server";
 import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
 import { ensureSeedContent } from "../services/seedContent.server";
 import { deleteGoogleCalendarEvent, getCalendarLink } from "../services/googleCalendar.server";
+import { sendCancellationNotice } from "../services/bookingEmails.server";
+import { mailConfigured } from "../services/mailer.server";
 
 const ALLOWED_STATUSES = ["confirmed", "completed", "cancelled"];
 
@@ -73,6 +75,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       customerName: a.customerName,
       customerEmail: a.customerEmail,
       customerPhone: a.customerPhone,
+      locale: a.locale === "en" ? "en" : "mk",
       notes: a.notes,
       serviceName: a.service?.name || "Масажен третман",
       serviceDetail: `${a.service?.duration ?? 60} мин · ${formatMKD(listPrice)}`,
@@ -90,6 +93,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     services: services.map((s) => ({ id: s.id, name: s.name, duration: s.duration, price: formatMKD(s.price) })),
     rows,
     isGoogleConnected: !!calendarLink,
+    // E-mails to clients are set up in .env (a test inbox in development)
+    mailReady: mailConfigured(),
     calendarName: calendarLink?.calendarName ?? calendarLink?.calendarId ?? null,
     metrics: {
       total: appointments.length,
@@ -108,7 +113,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 type ActionResult = { success: boolean; message?: string; error?: string };
 
 export const action = async ({ request }: ActionFunctionArgs): Promise<ActionResult> => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
   const shop = session.shop;
   const formData = await request.formData();
   const intent = formData.get("intent");
@@ -116,7 +121,7 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionRes
 
   // Scoped by shop: an ID from another shop matches nothing
   const appointment = appointmentId
-    ? await prisma.appointment.findFirst({ where: { id: appointmentId, shop } })
+    ? await prisma.appointment.findFirst({ where: { id: appointmentId, shop }, include: { service: true } })
     : null;
   if (!appointment) return { success: false, error: "Терминот не е пронајден." };
 
@@ -137,7 +142,12 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionRes
       data: { status: newStatus, ...(newStatus === "cancelled" && eventRemoved ? { googleEventId: null } : {}) },
     });
     if (newStatus === "cancelled") {
-      return { success: true, message: eventRemoved ? "Терминот е откажан." : `Терминот е откажан.${calendarWarning}` };
+      let message = eventRemoved ? "Терминот е откажан." : `Терминот е откажан.${calendarWarning}`;
+      if (formData.get("notify") === "1" && appointment.status === "confirmed") {
+        const mail = await sendCancellationNotice(admin, appointment, String(formData.get("reason") || ""));
+        message += mail.sent ? " Клиентот е известен по е-пошта." : " Е-поштата до клиентот не е испратена.";
+      }
+      return { success: true, message };
     }
     return { success: true, message: newStatus === "completed" ? "Терминот е означен како завршен." : "Статусот е променет." };
   }
@@ -157,13 +167,14 @@ const STATUS_BADGE = {
   cancelled: { tone: "critical", label: "Откажано" },
 } as const;
 
-type Pending = { id: string; intent: "cancel" | "delete"; name: string; when: string };
+type Pending = { id: string; intent: "cancel" | "delete"; name: string; email: string; when: string };
 
 export default function VigourDashboard() {
-  const { services, rows, isGoogleConnected, calendarName, metrics } = useLoaderData<typeof loader>();
+  const { services, rows, isGoogleConnected, calendarName, mailReady, metrics } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<ActionResult>();
   const shopify = useAppBridge();
   const [pending, setPending] = useState<Pending | null>(null);
+  const modalForm = useRef<HTMLFormElement>(null);
   const busyId = fetcher.state !== "idle" ? String(fetcher.formData?.get("appointmentId") || "") : null;
 
   useEffect(() => {
@@ -176,8 +187,21 @@ export default function VigourDashboard() {
 
   const confirmPending = () => {
     if (!pending) return;
-    if (pending.intent === "cancel") setStatus(pending.id, "cancelled");
-    else fetcher.submit({ intent: "delete_appointment", appointmentId: pending.id }, { method: "POST" });
+    if (pending.intent === "cancel") {
+      const fields = modalForm.current ? new FormData(modalForm.current) : null;
+      fetcher.submit(
+        {
+          intent: "update_status",
+          appointmentId: pending.id,
+          status: "cancelled",
+          notify: fields?.get("notify") === "1" ? "1" : "",
+          reason: String(fields?.get("reason") || ""),
+        },
+        { method: "POST" },
+      );
+    } else {
+      fetcher.submit({ intent: "delete_appointment", appointmentId: pending.id }, { method: "POST" });
+    }
   };
 
   return (
@@ -279,7 +303,7 @@ export default function VigourDashboard() {
                               commandFor="confirm-modal"
                               command="--show"
                               disabled={busy}
-                              onClick={() => setPending({ id: r.id, intent: "cancel", name: r.customerName, when: `${r.date} во ${r.time}` })}
+                              onClick={() => setPending({ id: r.id, intent: "cancel", name: r.customerName, email: r.customerEmail, when: `${r.date} во ${r.time}` })}
                             >
                               Откажи
                             </s-button>
@@ -290,7 +314,7 @@ export default function VigourDashboard() {
                             commandFor="confirm-modal"
                             command="--show"
                             loading={busy}
-                            onClick={() => setPending({ id: r.id, intent: "delete", name: r.customerName, when: `${r.date} во ${r.time}` })}
+                            onClick={() => setPending({ id: r.id, intent: "delete", name: r.customerName, email: r.customerEmail, when: `${r.date} во ${r.time}` })}
                           >
                             Избриши
                           </s-button>
@@ -331,12 +355,39 @@ export default function VigourDashboard() {
         id="confirm-modal"
         heading={pending?.intent === "delete" ? "Избриши го терминот?" : "Откажи го терминот?"}
       >
-        <s-paragraph>
-          {pending &&
-            (pending.intent === "cancel"
-              ? `${pending.name}, ${pending.when}. Терминот ќе се избрише и од Google Calendar и часот повторно ќе биде слободен на сајтот.`
-              : `${pending.name}, ${pending.when}. Записот ќе се избрише од апликацијата.`)}
-        </s-paragraph>
+        {/* Keyed by booking, so the checkbox and reason start fresh for each one */}
+        <form ref={modalForm} key={pending?.id ?? "none"} onSubmit={(e) => e.preventDefault()}>
+          <s-stack gap="base">
+            <s-paragraph>
+              {pending &&
+                (pending.intent === "cancel"
+                  ? `${pending.name}, ${pending.when}. Терминот ќе се избрише и од Google Calendar и часот повторно ќе биде слободен на сајтот.`
+                  : `${pending.name}, ${pending.when}. Записот ќе се избрише од апликацијата.`)}
+            </s-paragraph>
+            {pending?.intent === "cancel" &&
+              (mailReady ? (
+                <>
+                  <s-checkbox
+                    name="notify"
+                    value="1"
+                    defaultChecked
+                    label="Испрати е-пошта до клиентот"
+                    details={pending.email}
+                  ></s-checkbox>
+                  <s-text-area
+                    name="reason"
+                    label="Причина (по избор, ја гледа клиентот)"
+                    rows={2}
+                    maxLength={500}
+                  ></s-text-area>
+                </>
+              ) : (
+                <s-paragraph color="subdued">
+                  Е-пошта до клиентите не е поставена, па клиентот нема да биде известен автоматски.
+                </s-paragraph>
+              ))}
+          </s-stack>
+        </form>
         <s-button
           slot="primary-action"
           variant="primary"

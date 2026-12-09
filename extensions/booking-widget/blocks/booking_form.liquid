@@ -7,6 +7,7 @@
      id="najdo-booking-container" 
      data-shop="{{ shop.permanent_domain }}"
      data-api-base="/apps/vigour"
+     data-locale="{{ request.locale.iso_code }}"
      data-block-id="{{ block.id }}"
      data-texts-url="{{ texts_file | asset_url }}"
      style="--nj-primary: {{ block.settings.primary_color | default: '#243F3A' }}; --nj-accent: {{ block.settings.accent_color | default: '#C7B6A6' }};">
