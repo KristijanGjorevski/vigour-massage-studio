@@ -87,7 +87,7 @@ const CREATE_EXERCISE_MUTATION = `#graphql
     }
   }`;
 
-const CREATE_PROGRAM_MUTATION = `#graphql
+export const CREATE_PROGRAM_MUTATION = `#graphql
   mutation VigourCreateProgram($input: ProductSetInput!) {
     productSet(synchronous: true, input: $input) {
       product {
@@ -102,7 +102,7 @@ const CREATE_PROGRAM_MUTATION = `#graphql
     }
   }`;
 
-const CREATE_COLLECTION_MUTATION = `#graphql
+export const CREATE_COLLECTION_MUTATION = `#graphql
   mutation VigourCreateCollection($collection: CollectionCreateInput!) {
     collectionCreate(collection: $collection) {
       collection {
@@ -134,7 +134,7 @@ type ProgramState = {
   collectionId: string | null;
 };
 
-const messages = (errors: Array<{ message: string }>) => errors.map((e) => e.message).join("; ");
+export const messages = (errors: Array<{ message: string }>) => errors.map((e) => e.message).join("; ");
 
 async function readState(admin: AdminGraphql): Promise<ProgramState> {
   const data = await gql(admin, STATE_QUERY);
@@ -149,7 +149,7 @@ async function readState(admin: AdminGraphql): Promise<ProgramState> {
 }
 
 /** The Online Store's publication; null when the shop has none. Needs the read_publications scope. */
-async function onlineStorePublication(admin: AdminGraphql): Promise<string | null> {
+export async function onlineStorePublication(admin: AdminGraphql): Promise<string | null> {
   const data = await gql(admin, PUBLICATIONS_QUERY);
   type Pub = { id: string; catalog: { title: string } | null; channels: { nodes: Array<{ handle: string }> } };
   const pubs: Pub[] = data?.publications?.nodes ?? [];
@@ -159,7 +159,7 @@ async function onlineStorePublication(admin: AdminGraphql): Promise<string | nul
   return online?.id ?? null;
 }
 
-async function publish(admin: AdminGraphql, id: string, publicationId: string) {
+export async function publish(admin: AdminGraphql, id: string, publicationId: string) {
   const data = await gql(admin, PUBLISH_MUTATION, { id, input: [{ publicationId }] });
   const errors = data?.publishablePublish?.userErrors ?? [];
   if (errors.length) throw new Error(`not published: ${messages(errors)}`);

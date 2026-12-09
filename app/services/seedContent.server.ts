@@ -9,6 +9,7 @@
 import { DEFAULT_SERVICES, type DefaultService } from "../content/defaults.server";
 import type { AdminGraphql } from "./serviceCatalog.server";
 import { ensureOpeningHours } from "./openingHours.server";
+import { seedDefaultPackages } from "./seedPackages.server";
 import { seedDefaultPrograms } from "./seedPrograms.server";
 
 const HANDLES_QUERY = `#graphql
@@ -216,6 +217,17 @@ export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
   } catch (error) {
     // e.g. the write_publications scope is not approved yet: try again on the next dashboard load
     console.error(`Vigour programs seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
+    done = false;
+  }
+  try {
+    const packages = await seedDefaultPackages(admin);
+    if (packages.created.length || packages.collectionCreated || packages.translatedFields) {
+      console.log(`Vigour packages seed for ${shop}:`, packages);
+    }
+    if (packages.errors.length) console.error(`Vigour packages seed errors for ${shop}:`, packages.errors);
+    done = done && packages.englishChecked && packages.errors.length === 0;
+  } catch (error) {
+    console.error(`Vigour packages seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
     done = false;
   }
   try {
