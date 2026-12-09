@@ -220,8 +220,6 @@
 "from_price": "from {{ price }}",
 "savings": "Save {{ price }}",
 "savings_choice": "Your choice",
-"order_viber": "Order on Viber",
-"ask_voucher": "Ask for a voucher",
 "add_to_cart": "Add to cart",
 "sold_out": "Sold out",
 "empty_collection": "This collection is empty."

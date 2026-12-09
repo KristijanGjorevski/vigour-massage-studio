@@ -19,142 +19,82 @@
       </p>
     </div>
 
-    {%- if block.settings.collection != blank -%}
-      <div class="vm-packages-grid vm-packages-products">
-        {%- for product in block.settings.collection.products limit: 12 -%}
-          <article class="vm-package-card vm-shop-product">
-            {%- if product.featured_image -%}
-              {{ product.featured_image | image_url: width: 700 | image_tag: widths: '350,525,700', sizes: '(max-width: 520px) 100vw, 350px', loading: 'lazy', class: 'vm-shop-product-image' }}
-            {%- endif -%}
-            <h3 class="vm-package-title">{{ product.title }}</h3>
-            {%- if product.description != blank -%}
-              <div class="vm-package-desc">{{ product.description | strip_html | truncate: 180 }}</div>
-            {%- endif -%}
-            <div class="vm-package-price-wrap">
-              <span class="vm-package-price">{{ product.selected_or_first_available_variant.price | money }}</span>
-            </div>
-            {%- if product.available -%}
-              {%- form 'product', product -%}
-                <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
-                <button type="submit" name="add" class="vm-btn-primary">
-                  {{ 'packages.add_to_cart' | t }}
-                </button>
-              {%- endform -%}
-            {%- else -%}
-              <button type="button" class="vm-btn-secondary" disabled>{{ 'packages.sold_out' | t }}</button>
-            {%- endif -%}
-          </article>
-        {%- else -%}
-          <p class="vm-packages-empty">{{ 'packages.empty_collection' | t }}</p>
-        {%- endfor -%}
-      </div>
-    {%- else -%}
+    {%- comment -%}
+      Packages and vouchers: the "packages" collection the app creates (edited in Shopify), or another one
+      picked here. Features, savings and the "most popular" badge are the products' app metafields.
+    {%- endcomment -%}
+    {%- liquid
+      assign packages = block.settings.collection.products
+      if block.settings.collection == blank
+        assign packages = collections['packages'].products
+      endif
+    -%}
     <div class="vm-packages-grid">
-      
-      <div class="vm-package-card">
-        <h3 class="vm-package-title">5× Спортска Масажа</h3>
-        <p class="vm-package-desc">Идеален пакет за активни спортисти или луѓе со постојана канцелариска вкочанетост во грбот и рамената.</p>
-        
-        <div class="vm-package-price-wrap">
-          <span class="vm-package-price">{% render 'vigour-price', amount: 4250 %}</span>
-          <span class="vm-package-savings">{% render 'vigour-price', amount: 750, key: 'packages.savings' %}</span>
-        </div>
-
-        <ul class="vm-package-features">
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>5 третмани по 45 минути</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Фокус: грб, трапези, лопатки</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Важност: 3 месеци од купување</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Бесплатни совети за мобилност</span>
-          </li>
-        </ul>
-
-        <a href="viber://chat?number=38975304171" class="vm-btn-primary">
-          {% render 'vigour-icons', name: 'viber' %}
-          <span>{{ 'packages.order_viber' | t }}</span>
-        </a>
-      </div>
-
-      <div class="vm-package-card featured">
-        <div class="vm-package-featured-badge">{{ 'packages.popular' | t }}</div>
-        <h3 class="vm-package-title">10× Релакс Масажа</h3>
-        <p class="vm-package-desc">Комплетна програма за регенерација на телото и умствена релаксација во текот на целата сезона.</p>
-        
-        <div class="vm-package-price-wrap">
-          <span class="vm-package-price">{% render 'vigour-price', amount: 12000 %}</span>
-          <span class="vm-package-savings">{% render 'vigour-price', amount: 1000, key: 'packages.savings' %}</span>
-        </div>
-
-        <ul class="vm-package-features">
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>10 третмани по 60 минути</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Третман на целото тело</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Важност: 6 месеци од купување</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Приоритетен избор на термини</span>
-          </li>
-        </ul>
-
-        <a href="viber://chat?number=38975304171" class="vm-btn-primary">
-          {% render 'vigour-icons', name: 'viber' %}
-          <span>{{ 'packages.order_viber' | t }}</span>
-        </a>
-      </div>
-
-      <div class="vm-package-card">
-        <h3 class="vm-package-title">Подарок Ваучер</h3>
-        <p class="vm-package-desc">Елегантно спакуван физички или дигитален ваучер за роденден, годишнина или внимание кон блиските.</p>
-        
-        <div class="vm-package-price-wrap">
-          <span class="vm-package-price">{% render 'vigour-price', amount: 800, key: 'packages.from_price' %}</span>
-          <span class="vm-package-savings">{{ 'packages.savings_choice' | t }}</span>
-        </div>
-
-        <ul class="vm-package-features">
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Ваучер 800 ден. (Релакс грб 45м)</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Ваучер 1.300 ден. (Релакс тело 60м)</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Ваучер 2.500 ден. (Премиум ритуал)</span>
-          </li>
-          <li class="vm-package-feature-item">
-            {% render 'vigour-icons', name: 'check' %}
-            <span>Елегантно печатено пакување</span>
-          </li>
-        </ul>
-
-        <a href="viber://chat?number=38975304171" class="vm-btn-secondary">
-          {% render 'vigour-icons', name: 'spark' %}
-          <span>{{ 'packages.ask_voucher' | t }}</span>
-        </a>
-      </div>
+      {%- for product in packages limit: 12 -%}
+        {%- liquid
+          assign mf = product.metafields['$app']
+          assign first = product.selected_or_first_available_variant
+          assign from = product.price_min | divided_by: 100
+        -%}
+        <article class="vm-package-card vm-shop-product{% if mf.featured.value %} featured{% endif %}">
+          {%- if mf.featured.value -%}
+            <div class="vm-package-featured-badge">{{ 'packages.popular' | t }}</div>
+          {%- endif -%}
+          {%- if product.featured_image -%}
+            {{ product.featured_image | image_url: width: 700 | image_tag: widths: '350,525,700', sizes: '(max-width: 520px) 100vw, 350px', loading: 'lazy', class: 'vm-shop-product-image' }}
+          {%- endif -%}
+          <h3 class="vm-package-title">{{ product.title }}</h3>
+          {%- if product.description != blank -%}
+            <p class="vm-package-desc">{{ product.description | strip_html | truncate: 180 }}</p>
+          {%- endif -%}
+          <div class="vm-package-price-wrap">
+            <span class="vm-package-price">
+              {%- if product.price_varies -%}
+                {%- render 'vigour-price', amount: from, key: 'packages.from_price' -%}
+              {%- else -%}
+                {%- render 'vigour-price', amount: from -%}
+              {%- endif -%}
+            </span>
+            {%- if mf.savings.value > 0 -%}
+              <span class="vm-package-savings">{% render 'vigour-price', amount: mf.savings.value, key: 'packages.savings' %}</span>
+            {%- elsif product.price_varies -%}
+              <span class="vm-package-savings">{{ 'packages.savings_choice' | t }}</span>
+            {%- endif -%}
+          </div>
+          {%- if mf.features.value != blank -%}
+            <ul class="vm-package-features">
+              {%- for line in mf.features.value -%}
+                <li class="vm-package-feature-item">
+                  {% render 'vigour-icons', name: 'check' %}
+                  <span>{{ line }}</span>
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+          {%- if product.available -%}
+            {%- form 'product', product -%}
+              {%- if product.has_only_default_variant -%}
+                <input type="hidden" name="id" value="{{ first.id }}">
+              {%- else -%}
+                <select name="id" class="vm-package-variant" aria-label="{{ product.options.first | escape }}">
+                  {%- for v in product.variants -%}
+                    {%- assign v_price = v.price | divided_by: 100 -%}
+                    <option value="{{ v.id }}"{% unless v.available %} disabled{% endunless %}{% if v.id == first.id %} selected{% endif %}>
+                      {{- v.title }} · {% render 'vigour-price', amount: v_price -%}
+                    </option>
+                  {%- endfor -%}
+                </select>
+              {%- endif -%}
+              <button type="submit" name="add" class="vm-btn-primary">{{ 'packages.add_to_cart' | t }}</button>
+            {%- endform -%}
+          {%- else -%}
+            <button type="button" class="vm-btn-secondary" disabled>{{ 'packages.sold_out' | t }}</button>
+          {%- endif -%}
+        </article>
+      {%- else -%}
+        <p class="vm-packages-empty">{{ 'packages.empty_collection' | t }}</p>
+      {%- endfor -%}
     </div>
-    {%- endif %}
 
   </div>
 </section>
@@ -167,7 +107,7 @@
     {"type": "text", "id": "eyebrow", "label": "Eyebrow"},
     {"type": "text", "id": "heading", "label": "Heading"},
     {"type": "textarea", "id": "subheading", "label": "Subheading"},
-    {"type": "collection", "id": "collection", "label": "Shop collection", "info": "When selected, Shopify products replace the temporary package cards"}
+    {"type": "collection", "id": "collection", "label": "Shop collection", "info": "Leave empty to show the Packages collection the app creates"}
   ]
 }
 {% endschema %}

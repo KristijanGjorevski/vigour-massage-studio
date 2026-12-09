@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pricing & Packages — Vigour Massage Studio (Informational, No Checkout)
+   Pricing & Packages — Vigour Massage Studio (products from the packages collection)
    ========================================================================== */
 
 .vm-packages-section {
@@ -173,4 +173,27 @@
   margin: 0;
   text-align: center;
   color: var(--vm-text-muted);
+}
+
+.vm-package-variant {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--vm-border);
+  border-radius: var(--vm-radius-md);
+  background: var(--vm-white);
+  font: inherit;
+  font-size: 14.72px;
+  color: var(--vm-text-secondary);
+}
+
+/* A price never breaks; the savings pill moves under it when the card is narrow */
+.vm-package-price-wrap {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.vm-package-price,
+.vm-package-savings {
+  white-space: nowrap;
 }
