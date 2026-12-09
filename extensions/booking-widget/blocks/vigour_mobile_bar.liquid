@@ -7,13 +7,16 @@
   capture book_text
     render 'vigour-text', value: block.settings.book_text, key: 'header.book'
   endcapture
-  assign viber_number = block.settings.viber_number | default: '38975304171' | remove: '+' | remove: ' '
+  # Viber from the app's Контакт page (app-data metafield). Empty = no Viber button.
+  assign viber_number = app.metafields.vigour.contact.value.viber_number
 -%}
 
 {%- comment -%} Phones only. vigour-mobile-bar.js moves this into <body> so the theme's section wrapper can't break position: fixed. {%- endcomment -%}
 <div class="vm-block-wrapper vm-mobile-bar" data-vm-mobile-bar="{{ block.id }}" role="region" aria-label="{{ 'mobile_bar.label' | t | escape }}">
   <a href="{{ book_url }}" class="vm-btn-primary">{{ book_text }}</a>
-  <a href="viber://chat?number={{ viber_number }}" class="vm-btn-skin">{{ 'mobile_bar.viber' | t }}</a>
+  {%- if viber_number != blank -%}
+    <a href="viber://chat?number={{ viber_number }}" class="vm-btn-skin">{{ 'mobile_bar.viber' | t }}</a>
+  {%- endif -%}
 </div>
 
 <script src="{{ 'vigour-mobile-bar.js' | asset_url }}" defer="defer"></script>
@@ -25,7 +28,7 @@
   "settings": [
     {"type": "text", "id": "book_text", "label": "Book button text"},
     {"type": "text", "id": "book_link", "label": "Book button link"},
-    {"type": "text", "id": "viber_number", "label": "Viber number", "info": "International format without spaces, e.g. 38975304171"}
+    {"type": "paragraph", "content": "The Viber number is set in the Vigour app: Контакт."}
   ]
 }
 {% endschema %}

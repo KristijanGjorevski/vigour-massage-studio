@@ -19,14 +19,18 @@
       <p class="najdo-subtitle">{% render 'vigour-text', value: block.settings.description, key: 'booking.description' %}</p>
     </div>
 
-    {%- assign contact_number = block.settings.viber_number | default: '38975304171' | remove: '+' | remove: ' ' -%}
+    {%- assign c = app.metafields.vigour.contact.value -%}
     <div class="najdo-unavailable" role="alert" hidden>
       <h3 class="najdo-unavailable-title">{{ 'booking.unavailable_title' | t }}</h3>
       <p class="najdo-unavailable-text">{{ 'booking.unavailable_text' | t }}</p>
       <div class="najdo-unavailable-actions">
         <button type="button" class="vm-btn-primary najdo-retry-btn">{{ 'booking.retry' | t }}</button>
-        <a href="viber://chat?number={{ contact_number }}" class="vm-btn-skin">{{ 'booking.viber' | t }}</a>
-        <a href="tel:+{{ contact_number }}" class="vm-btn-secondary">{{ 'booking.call' | t }}</a>
+        {%- if c.viber_number != blank -%}
+          <a href="viber://chat?number={{ c.viber_number }}" class="vm-btn-skin">{{ 'booking.viber' | t }}</a>
+        {%- endif -%}
+        {%- if c.phone_link != blank -%}
+          <a href="tel:{{ c.phone_link }}" class="vm-btn-secondary">{{ 'booking.call' | t }}</a>
+        {%- endif -%}
       </div>
     </div>
 
@@ -181,7 +185,7 @@
     {"type": "color", "id": "primary_color", "label": "Primary color", "default": "#243F3A"},
     {"type": "color", "id": "accent_color", "label": "Accent color", "default": "#C7B6A6"},
     {"type": "text", "id": "button_text", "label": "Button text"},
-    {"type": "text", "id": "viber_number", "label": "Viber / phone number", "info": "Shown if the calendar can't be loaded. International format without spaces, e.g. 38975304171"}
+    {"type": "paragraph", "content": "The Viber and phone buttons (shown if the calendar can't be loaded) use the Vigour app: Контакт."}
   ]
 }
 {% endschema %}

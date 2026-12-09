@@ -98,6 +98,39 @@ type = "number_decimal"
 name = "YouTube video ID"
 type = "single_line_text_field"
 
+# A client review in the reviews carousel. Translatable: the text and the treatment line.
+[metaobjects.app.review]
+name = "Vigour review"
+description = "A client review shown in the reviews section. Lower 'Order on the page' comes first."
+display_name_field = "author"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+capabilities.translatable = true
+
+[metaobjects.app.review.fields.author]
+name = "Name (e.g. Stefan K.)"
+type = "single_line_text_field"
+required = true
+
+[metaobjects.app.review.fields.text]
+name = "Review"
+type = "multi_line_text_field"
+required = true
+
+[metaobjects.app.review.fields.detail]
+name = "Treatment and area (e.g. Sports massage · Skopje)"
+type = "single_line_text_field"
+
+[metaobjects.app.review.fields.rating]
+name = "Stars (1-5)"
+type = "number_integer"
+validations.min = 1
+validations.max = 5
+
+[metaobjects.app.review.fields.position]
+name = "Order on the page"
+type = "number_integer"
+
 # Program products: the exercise list and the level badge.
 [product.metafields.app.exercises]
 name = "Program exercises"

@@ -6,10 +6,37 @@ import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
 import { ensureSeedContent } from "../services/seedContent.server";
-import { getAuthUrl } from "../services/googleCalendar.server";
-import styles from "../styles/dashboard.module.css";
+import { deleteGoogleCalendarEvent, getCalendarLink } from "../services/googleCalendar.server";
 
 const ALLOWED_STATUSES = ["confirmed", "completed", "cancelled"];
+
+const WEEKDAYS_MK = ["нед", "пон", "вто", "сре", "чет", "пет", "саб"];
+const MONTHS_MK = ["јан", "фев", "мар", "апр", "мај", "јун", "јул", "авг", "сеп", "окт", "ное", "дек"];
+
+/** "чет, 10 дек 2026" and "15:00" in studio time. Built by hand: browsers often lack Macedonian date names. */
+function studioDateParts(date: Date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Skopje",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return { date: `${WEEKDAYS_MK[weekday]}, ${d} ${MONTHS_MK[m - 1]} ${y}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+/** 1300 → "1.300 ден." */
+function formatMKD(amount: number) {
+  return `${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ден.`;
+}
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, admin } = await authenticate.admin(request);
@@ -22,518 +49,308 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   await syncServices(shop, admin, { force: true, retriesIfEmpty: created > 0 ? 3 : 0 });
   const services = await getActiveServices(shop);
 
-  // Check Google Calendar Connection
-  const googleAuth = await prisma.googleAuth.findUnique({
-    where: { shop },
-  });
+  // Google Calendar the bookings go to (set on the "Календар" page)
+  const calendarLink = await getCalendarLink(shop);
 
-  // Fetch appointments
   const appointments = await prisma.appointment.findMany({
     where: { shop },
     include: { service: true },
     orderBy: { startTime: "desc" },
   });
 
-  // Calculate statistics
-  const totalBookings = appointments.length;
-  const confirmedCount = appointments.filter((a) => a.status === "confirmed").length;
-  const completedCount = appointments.filter((a) => a.status === "completed").length;
-  const totalRevenue = appointments
-    .filter((a) => a.status !== "cancelled")
-    // The price after discounts when it was recorded at booking, else the service's list price
-    .reduce((sum, a) => sum + (a.totalPrice ?? a.service?.price ?? 0), 0);
+  const now = Date.now();
+  // Coming bookings first, soonest on top; then everything else, newest first
+  const upcoming = appointments
+    .filter((a) => a.status === "confirmed" && a.endTime.getTime() >= now)
+    .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+  const rest = appointments.filter((a) => !upcoming.includes(a));
+
+  const rows = [...upcoming, ...rest].map((a) => {
+    const when = studioDateParts(a.startTime);
+    const listPrice = a.listPrice ?? a.service?.price ?? 0;
+    return {
+      id: a.id,
+      customerName: a.customerName,
+      customerEmail: a.customerEmail,
+      customerPhone: a.customerPhone,
+      notes: a.notes,
+      serviceName: a.service?.name || "Масажен третман",
+      serviceDetail: `${a.service?.duration ?? 60} мин · ${formatMKD(listPrice)}`,
+      date: when.date,
+      time: when.time,
+      payment: a.paymentMethod === "card" ? "Картичка (−5%)" : a.paymentMethod === "cash" ? "Во студиото" : "—",
+      promoCode: a.promoCode,
+      toPay: a.totalPrice != null ? formatMKD(a.totalPrice) : null,
+      status: a.status,
+      inCalendar: !!a.googleEventId,
+    };
+  });
 
   return {
-    shop,
-    services,
-    appointments,
-    isGoogleConnected: !!googleAuth,
+    services: services.map((s) => ({ id: s.id, name: s.name, duration: s.duration, price: formatMKD(s.price) })),
+    rows,
+    isGoogleConnected: !!calendarLink,
+    calendarName: calendarLink?.calendarName ?? calendarLink?.calendarId ?? null,
     metrics: {
-      totalBookings,
-      confirmedCount,
-      completedCount,
-      totalRevenue,
+      total: appointments.length,
+      confirmed: appointments.filter((a) => a.status === "confirmed").length,
+      completed: appointments.filter((a) => a.status === "completed").length,
+      // The price after discounts when it was recorded at booking, else the service's list price
+      revenue: formatMKD(
+        appointments
+          .filter((a) => a.status !== "cancelled")
+          .reduce((sum, a) => sum + (a.totalPrice ?? a.service?.price ?? 0), 0),
+      ),
     },
   };
 };
 
-export const action = async ({ request }: ActionFunctionArgs) => {
+type ActionResult = { success: boolean; message?: string; error?: string };
+
+export const action = async ({ request }: ActionFunctionArgs): Promise<ActionResult> => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
   const formData = await request.formData();
   const intent = formData.get("intent");
+  const appointmentId = String(formData.get("appointmentId") || "");
 
-  if (intent === "google_connect") {
-    const googleAuthUrl = await getAuthUrl(shop);
-    if (!googleAuthUrl) {
-      return {
-        success: false,
-        message: "Google OAuth не е конфигуриран (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).",
-      };
-    }
-    return { success: true, googleAuthUrl };
-  }
+  // Scoped by shop: an ID from another shop matches nothing
+  const appointment = appointmentId
+    ? await prisma.appointment.findFirst({ where: { id: appointmentId, shop } })
+    : null;
+  if (!appointment) return { success: false, error: "Терминот не е пронајден." };
+
+  // A cancelled or deleted booking frees its time: remove its event from Google Calendar,
+  // which the booking form treats as busy. A completed one keeps its event as a record.
+  const removeEvent = async () =>
+    !appointment.googleEventId || (await deleteGoogleCalendarEvent(shop, appointment.googleEventId));
+  const calendarWarning = " Не успеав да го избришам од Google Calendar: избришете го таму рачно.";
 
   if (intent === "update_status") {
-    const appointmentId = formData.get("appointmentId") as string;
-    const newStatus = formData.get("status") as string;
+    const newStatus = String(formData.get("status") || "");
+    if (!ALLOWED_STATUSES.includes(newStatus)) return { success: false, error: "Невалиден статус." };
 
-    if (appointmentId && ALLOWED_STATUSES.includes(newStatus)) {
-      // Scoped by shop: an ID from another shop matches nothing.
-      const { count } = await prisma.appointment.updateMany({
-        where: { id: appointmentId, shop },
-        data: { status: newStatus },
-      });
-      if (count > 0) {
-        return { success: true, message: `Статусот е променет во: ${newStatus}` };
-      }
+    let eventRemoved = true;
+    if (newStatus === "cancelled" && appointment.status !== "cancelled") eventRemoved = await removeEvent();
+    await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { status: newStatus, ...(newStatus === "cancelled" && eventRemoved ? { googleEventId: null } : {}) },
+    });
+    if (newStatus === "cancelled") {
+      return { success: true, message: eventRemoved ? "Терминот е откажан." : `Терминот е откажан.${calendarWarning}` };
     }
+    return { success: true, message: newStatus === "completed" ? "Терминот е означен како завршен." : "Статусот е променет." };
   }
 
   if (intent === "delete_appointment") {
-    const appointmentId = formData.get("appointmentId") as string;
-    if (appointmentId) {
-      const { count } = await prisma.appointment.deleteMany({
-        where: { id: appointmentId, shop },
-      });
-      if (count > 0) {
-        return { success: true, message: "Терминот е избришан" };
-      }
-    }
+    const eventRemoved = appointment.status === "confirmed" ? await removeEvent() : true;
+    await prisma.appointment.delete({ where: { id: appointment.id } });
+    return { success: true, message: eventRemoved ? "Терминот е избришан." : `Терминот е избришан.${calendarWarning}` };
   }
 
-  return { success: false, error: "Невалидна акција" };
+  return { success: false, error: "Невалидна акција." };
 };
 
+const STATUS_BADGE = {
+  confirmed: { tone: "success", label: "Потврдено" },
+  completed: { tone: "info", label: "Завршено" },
+  cancelled: { tone: "critical", label: "Откажано" },
+} as const;
+
+type Pending = { id: string; intent: "cancel" | "delete"; name: string; when: string };
+
 export default function VigourDashboard() {
-  const { services, appointments, isGoogleConnected, metrics } = useLoaderData<typeof loader>();
-  const fetcher = useFetcher<{ success?: boolean; message?: string; googleAuthUrl?: string }>();
-  const googleFetcher = useFetcher<{ success?: boolean; message?: string; googleAuthUrl?: string }>();
+  const { services, rows, isGoogleConnected, calendarName, metrics } = useLoaderData<typeof loader>();
+  const fetcher = useFetcher<ActionResult>();
   const shopify = useAppBridge();
-  const [activeTab, setActiveTab] = useState<"appointments" | "services" | "google" | "blocks">("appointments");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const busyId = fetcher.state !== "idle" ? String(fetcher.formData?.get("appointmentId") || "") : null;
 
   useEffect(() => {
-    if (fetcher.data?.message && shopify) {
-      shopify.toast.show(fetcher.data.message);
-    }
+    const text = fetcher.data?.message || fetcher.data?.error;
+    if (text && shopify) shopify.toast.show(text, { isError: !fetcher.data?.success });
   }, [fetcher.data, shopify]);
 
-  // Google can't load inside the admin iframe → open consent in the top window.
-  useEffect(() => {
-    const data = googleFetcher.data;
-    if (!data) return;
-    if (data.googleAuthUrl) {
-      window.open(data.googleAuthUrl, "_top");
-    } else if (data.message && shopify) {
-      shopify.toast.show(data.message, { isError: true });
-    }
-  }, [googleFetcher.data, shopify]);
+  const setStatus = (appointmentId: string, status: string) =>
+    fetcher.submit({ intent: "update_status", appointmentId, status }, { method: "POST" });
 
-  // Result of the Google OAuth round-trip (?google=success / ?google_error=…)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (!shopify) return;
-    if (params.get("google") === "success") {
-      shopify.toast.show("Google Calendar е успешно поврзан");
-    } else if (params.get("google_error")) {
-      shopify.toast.show(`Google Calendar: ${params.get("google_error")}`, { isError: true });
-    }
-  }, [shopify]);
-
-  const connectGoogle = () => {
-    googleFetcher.submit({ intent: "google_connect" }, { method: "POST" });
-  };
-  const isConnectingGoogle = googleFetcher.state !== "idle";
-
-  const handleStatusChange = (appointmentId: string, status: string) => {
-    fetcher.submit(
-      { intent: "update_status", appointmentId, status },
-      { method: "POST" }
-    );
-  };
-
-  const handleDelete = (appointmentId: string) => {
-    if (confirm("Дали сте сигурни дека сакате да го избришете овој термин?")) {
-      fetcher.submit(
-        { intent: "delete_appointment", appointmentId },
-        { method: "POST" }
-      );
-    }
-  };
-
-  const formatMKD = (amount: number) => {
-    return `${Math.round(amount).toLocaleString()} ден.`;
+  const confirmPending = () => {
+    if (!pending) return;
+    if (pending.intent === "cancel") setStatus(pending.id, "cancelled");
+    else fetcher.submit({ intent: "delete_appointment", appointmentId: pending.id }, { method: "POST" });
   };
 
   return (
-    <s-page heading="Vigour Massage Studio — Контролна Табла">
-      <div className={styles.dashboardContainer}>
-        
-        {/* Google Calendar Status Callout */}
-        <div style={{
-          background: isGoogleConnected ? "#E8F5E9" : "#FFF8E1",
-          border: `1px solid ${isGoogleConnected ? "#81C784" : "#FFE082"}`,
-          borderRadius: "12px",
-          padding: "16px 20px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: "24px",
-          flexWrap: "wrap",
-          gap: "12px"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "1.2rem" }}>{isGoogleConnected ? "📅" : "⚠️"}</span>
-            <div>
-              <strong>Google Calendar Синхронизација:</strong>{" "}
-              {isGoogleConnected ? (
-                <span style={{ color: "#2E7D32", fontWeight: 700 }}>Поврзано (Двонасочна синхронизација активна)</span>
-              ) : (
-                <span style={{ color: "#F57F17", fontWeight: 600 }}>Не е поврзано. Поврзете го вашиот Google профил за автоматско впишување на резервациите.</span>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={connectGoogle}
-            disabled={isConnectingGoogle}
-            style={{
-              padding: "8px 18px",
-              background: isGoogleConnected ? "#2E7D32" : "#243F3A",
-              color: "#fff",
-              border: "none",
-              borderRadius: "20px",
-              cursor: "pointer",
-              fontWeight: 700,
-              fontSize: "0.88rem"
-            }}
-          >
-            {isGoogleConnected ? "Ре-авторизирај Календар" : "Поврзи Google Calendar"}
-          </button>
-        </div>
+    <s-page heading="Vigour Massage Studio — Контролна табла">
+      {isGoogleConnected ? (
+        <s-banner tone="success" heading={`Google Calendar: поврзано со „${calendarName}“`}>
+          <s-paragraph>Секоја нова резервација се запишува во календарот, а зафатените часови од календарот не се нудат на сајтот.</s-paragraph>
+          <s-button slot="secondary-actions" href="/app/calendar">Промени календар</s-button>
+        </s-banner>
+      ) : (
+        <s-banner tone="warning" heading="Google Calendar не е поврзан">
+          <s-paragraph>Поврзете го календарот за резервациите автоматски да се запишуваат во него.</s-paragraph>
+          <s-button slot="secondary-actions" href="/app/calendar">Поврзи Google Calendar</s-button>
+        </s-banner>
+      )}
 
-        {/* Top Metrics Grid */}
-        <div className={styles.metricsGrid}>
-          <div className={styles.metricCard}>
-            <div className={styles.metricLabel}>Вкупно Резервации</div>
-            <div className={styles.metricValue}>{metrics.totalBookings}</div>
-          </div>
-          <div className={styles.metricCard}>
-            <div className={styles.metricLabel}>Активни Термини</div>
-            <div className={styles.metricValue} style={{ color: "#108043" }}>
-              {metrics.confirmedCount}
-            </div>
-          </div>
-          <div className={styles.metricCard}>
-            <div className={styles.metricLabel}>Завршени Сесии</div>
-            <div className={styles.metricValue} style={{ color: "#0369a1" }}>
-              {metrics.completedCount}
-            </div>
-          </div>
-          <div className={styles.metricCard}>
-            <div className={styles.metricLabel}>Проценета Заработувачка</div>
-            <div className={styles.metricValue} style={{ color: "#b88a44" }}>
-              {formatMKD(metrics.totalRevenue)}
-            </div>
-          </div>
-        </div>
+      <s-section heading="Преглед">
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(160px, 1fr))" gap="base">
+          {[
+            ["Вкупно резервации", String(metrics.total)],
+            ["Активни термини", String(metrics.confirmed)],
+            ["Завршени сесии", String(metrics.completed)],
+            ["Проценета заработувачка", metrics.revenue],
+          ].map(([label, value]) => (
+            <s-box key={label} padding="base" background="subdued" borderRadius="base">
+              <s-stack gap="small-200">
+                <s-text color="subdued">{label}</s-text>
+                <s-heading>{value}</s-heading>
+              </s-stack>
+            </s-box>
+          ))}
+        </s-grid>
+      </s-section>
 
-        {/* Tab Switcher */}
-        <div className={styles.tabsBar}>
-          <button
-            className={`${styles.tabBtn} ${activeTab === "appointments" ? styles.activeTab : ""}`}
-            onClick={() => setActiveTab("appointments")}
-          >
-            Термини & Резервации ({appointments.length})
-          </button>
-          <button
-            className={`${styles.tabBtn} ${activeTab === "services" ? styles.activeTab : ""}`}
-            onClick={() => setActiveTab("services")}
-          >
-            Третмани & Ценовник ({services.length})
-          </button>
-          <button
-            className={`${styles.tabBtn} ${activeTab === "google" ? styles.activeTab : ""}`}
-            onClick={() => setActiveTab("google")}
-          >
-            Google Calendar
-          </button>
-          <button
-            className={`${styles.tabBtn} ${activeTab === "blocks" ? styles.activeTab : ""}`}
-            onClick={() => setActiveTab("blocks")}
-          >
-            Тема Блокови (App Blocks)
-          </button>
-        </div>
-
-        {/* Tab 1: Appointments Table */}
-        {activeTab === "appointments" && (
-          <div className={styles.tableWrapper}>
-            {appointments.length === 0 ? (
-              <div className={styles.emptyState}>
-                <p>Нема нови резервации во моментов.</p>
-                <p style={{ fontSize: "13px", marginTop: "8px" }}>
-                  Клиентите кои ќе направат резервација преку вашиот веб-сајт ќе се појават тука автоматски.
-                </p>
-              </div>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Клиент</th>
-                    <th>Третман</th>
-                    <th>Датум & Час</th>
-                    <th>Контакт</th>
-                    <th>Плаќање</th>
-                    <th>Google Cal</th>
-                    <th>Статус</th>
-                    <th>Акции</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {appointments.map((app) => {
-                    const start = new Date(app.startTime);
-                    const formattedDate = start.toLocaleDateString("mk-MK", {
-                      timeZone: "Europe/Skopje",
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    });
-                    const formattedTime = start.toLocaleTimeString("mk-MK", {
-                      timeZone: "Europe/Skopje",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    });
-
-                    let badgeClass = styles.badgeConfirmed;
-                    if (app.status === "completed") badgeClass = styles.badgeCompleted;
-                    if (app.status === "cancelled") badgeClass = styles.badgeCancelled;
-
-                    return (
-                      <tr key={app.id}>
-                        <td>
-                          <strong>{app.customerName}</strong>
-                          {app.notes && (
-                            <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
-                              Напомена: {app.notes}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          {app.service?.name || "Масажен третман"}
-                          <div style={{ fontSize: "12px", color: "#666" }}>
-                            {formatMKD(app.service?.price || 0)} ({app.service?.duration} мин)
-                          </div>
-                        </td>
-                        <td>
-                          {formattedDate}
-                          <div style={{ fontSize: "12px", color: "#666" }}>{formattedTime} часот</div>
-                        </td>
-                        <td>
-                          <div>{app.customerEmail}</div>
-                          {app.customerPhone && (
-                            <div style={{ fontSize: "12px", color: "#666" }}>{app.customerPhone}</div>
-                          )}
-                        </td>
-                        <td>
-                          {app.paymentMethod === "card"
-                            ? "Картичка (−5%)"
-                            : app.paymentMethod === "cash"
-                              ? "Во студиото"
-                              : "—"}
-                          {app.promoCode && (
-                            <div style={{ fontSize: "12px", color: "#2E7D32", fontWeight: 700 }}>
-                              {app.promoCode} (−10%)
-                            </div>
-                          )}
-                          {app.totalPrice != null && (
-                            <div style={{ fontSize: "12px", color: "#666" }}>
-                              За плаќање: <strong>{formatMKD(app.totalPrice)}</strong>
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          {app.googleEventId ? (
-                            <span style={{ color: "#2E7D32", fontSize: "12px", fontWeight: 700 }}>✓ Синхронизиран</span>
-                          ) : (
-                            <span style={{ color: "#9E9E9E", fontSize: "12px" }}>—</span>
-                          )}
-                        </td>
-                        <td>
-                          <span className={`${styles.badge} ${badgeClass}`}>
-                            {app.status === "confirmed" ? "Потврдено" : app.status === "completed" ? "Завршено" : "Откажано"}
-                          </span>
-                        </td>
-                        <td>
-                          {app.status === "confirmed" && (
-                            <>
-                              <button
-                                className={`${styles.actionBtn} ${styles.btnComplete}`}
-                                onClick={() => handleStatusChange(app.id, "completed")}
-                              >
-                                Заврши
-                              </button>
-                              <button
-                                className={`${styles.actionBtn} ${styles.btnCancel}`}
-                                onClick={() => handleStatusChange(app.id, "cancelled")}
-                              >
-                                Откажи
-                              </button>
-                            </>
-                          )}
-                          {app.status !== "confirmed" && (
-                            <button
-                              className={styles.actionBtn}
-                              onClick={() => handleDelete(app.id)}
+      <s-section heading={`Термини и резервации (${rows.length})`} padding={rows.length ? "none" : "base"}>
+        {rows.length === 0 ? (
+          <s-stack gap="small-200">
+            <s-paragraph>Нема резервации во моментов.</s-paragraph>
+            <s-paragraph color="subdued">Клиентите кои ќе резервираат преку сајтот ќе се појават тука автоматски.</s-paragraph>
+          </s-stack>
+        ) : (
+          <s-table>
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Клиент</s-table-header>
+              <s-table-header listSlot="labeled">Термин</s-table-header>
+              <s-table-header listSlot="labeled">Третман</s-table-header>
+              <s-table-header listSlot="labeled">Плаќање</s-table-header>
+              <s-table-header listSlot="inline">Статус</s-table-header>
+              <s-table-header>Акции</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {rows.map((r) => {
+                const badge = STATUS_BADGE[r.status as keyof typeof STATUS_BADGE] ?? STATUS_BADGE.confirmed;
+                const busy = busyId === r.id;
+                return (
+                  <s-table-row key={r.id}>
+                    <s-table-cell>
+                      <s-stack gap="small-300" paddingBlock="small">
+                        <s-text type="strong">{r.customerName}</s-text>
+                        {r.customerPhone && <s-text color="subdued">{r.customerPhone}</s-text>}
+                        <s-text color="subdued">{r.customerEmail}</s-text>
+                        {r.notes && <s-text color="subdued">Напомена: {r.notes}</s-text>}
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-stack gap="small-300">
+                        <s-text type="strong">{r.time}</s-text>
+                        <s-text color="subdued">{r.date}</s-text>
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-stack gap="small-300">
+                        <s-text>{r.serviceName}</s-text>
+                        <s-text color="subdued">{r.serviceDetail}</s-text>
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-stack gap="small-300">
+                        <s-text>{r.payment}</s-text>
+                        {r.promoCode && <s-text tone="success">{r.promoCode} (−10%)</s-text>}
+                        {r.toPay && <s-text color="subdued">За плаќање: {r.toPay}</s-text>}
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-stack gap="small-300">
+                        <s-badge tone={badge.tone}>{badge.label}</s-badge>
+                        {r.inCalendar && <s-text color="subdued">Во календарот</s-text>}
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-stack direction="inline" gap="small-200">
+                        {r.status === "confirmed" ? (
+                          <>
+                            <s-button onClick={() => setStatus(r.id, "completed")} loading={busy}>
+                              Заврши
+                            </s-button>
+                            <s-button
+                              tone="critical"
+                              commandFor="confirm-modal"
+                              command="--show"
+                              disabled={busy}
+                              onClick={() => setPending({ id: r.id, intent: "cancel", name: r.customerName, when: `${r.date} во ${r.time}` })}
                             >
-                              Избриши
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
+                              Откажи
+                            </s-button>
+                          </>
+                        ) : (
+                          <s-button
+                            variant="tertiary"
+                            commandFor="confirm-modal"
+                            command="--show"
+                            loading={busy}
+                            onClick={() => setPending({ id: r.id, intent: "delete", name: r.customerName, when: `${r.date} во ${r.time}` })}
+                          >
+                            Избриши
+                          </s-button>
+                        )}
+                      </s-stack>
+                    </s-table-cell>
+                  </s-table-row>
+                );
+              })}
+            </s-table-body>
+          </s-table>
         )}
+      </s-section>
 
-        {/* Tab 2: Services & Pricing */}
-        {activeTab === "services" && (
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", marginBottom: "16px", flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0, fontSize: "18px" }}>Актуелни Третмани во Vigour</h3>
-              <a
-                href="shopify:admin/content/metaobjects"
-                target="_top"
-                className={styles.actionBtn}
-                style={{ background: "#243F3A", color: "#fff", borderColor: "#243F3A", padding: "8px 16px", textDecoration: "none" }}
-              >
-                Уреди ги третманите во Shopify
-              </a>
-            </div>
-            <p style={{ color: "#555", lineHeight: 1.6, margin: "0 0 20px 0" }}>
-              Третманите, цените и времетраењето се уредуваат во Shopify: Content → Metaobjects → Vigour treatment.
-              Англискиот превод е во апликацијата Translate & Adapt. Промените се гледаат на сајтот веднаш, а во формата за резервација за најмногу 15 минути.
-            </p>
+      <s-section heading={`Третмани (${services.length})`}>
+        <s-stack gap="base">
+          <s-paragraph color="subdued">
+            Третманите, цените и времетраењето се уредуваат во Shopify: Content → Metaobjects → Vigour treatment.
+            Англискиот превод е во апликацијата Translate & Adapt. Промените се гледаат на сајтот веднаш, а во формата
+            за резервација за најмногу 15 минути.
+          </s-paragraph>
+          <s-unordered-list>
+            {services.map((s) => (
+              <s-list-item key={s.id}>
+                {s.name} · {s.duration} мин · {s.price}
+              </s-list-item>
+            ))}
+          </s-unordered-list>
+          <s-stack direction="inline">
+            <s-button href="shopify:admin/content/metaobjects" target="_top">
+              Уреди ги третманите во Shopify
+            </s-button>
+          </s-stack>
+        </s-stack>
+      </s-section>
 
-            <div className={styles.servicesGrid}>
-              {services.map((service) => (
-                <div key={service.id} className={styles.serviceCard}>
-                  <div className={styles.serviceTitle}>{service.name}</div>
-                  <div className={styles.serviceDesc}>{service.description || "Нема додатен опис."}</div>
-                  <div className={styles.serviceDetails}>
-                    <span className={styles.servicePrice}>{formatMKD(service.price)}</span>
-                    <span className={styles.serviceDuration}>{service.duration} мин</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Tab 3: Google Calendar Synchronization */}
-        {activeTab === "google" && (
-          <div style={{ background: "#fff", borderRadius: "14px", padding: "32px", border: "1px solid #E0DED8" }}>
-            <h3 style={{ margin: "0 0 16px 0", color: "#243F3A" }}>Google Calendar Двонасочна Синхронизација</h3>
-            <p style={{ color: "#555", lineHeight: 1.6, marginBottom: "24px" }}>
-              Со поврзувањето на вашиот Google календар, системот автоматски ги чита вашите приватни обврски (за да не дозволи преклопување на термини), и секоја нова резервација од сајтот директно ја запишува во вашиот календар.
-            </p>
-
-            <div style={{ padding: "20px", background: "#F7F4F0", borderRadius: "10px", marginBottom: "24px" }}>
-              <div style={{ fontWeight: 700, marginBottom: "8px", color: "#243F3A" }}>Како функционира:</div>
-              <ul style={{ margin: 0, paddingLeft: "20px", color: "#444", lineHeight: 1.6 }}>
-                <li><strong>Читање слободни термини:</strong> Кога клиент избира датум на веб-сајтот, системот го проверува Google Calendar на Дарко и ги отстранува зафатените часови.</li>
-                <li><strong>Запишување резервации:</strong> Веднаш штом клиентот резервира термин, истиот се појавува во вашиот Google Calendar со името на клиентот, телефонот и избраната масажа.</li>
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              onClick={connectGoogle}
-              disabled={isConnectingGoogle}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "10px",
-                padding: "12px 24px",
-                background: "#243F3A",
-                color: "#fff",
-                border: "none",
-                borderRadius: "30px",
-                cursor: "pointer",
-                fontWeight: 700
-              }}
-            >
-              <span>{isGoogleConnected ? "✓ Ре-авторизирај Google Calendar" : "Поврзи Google Calendar"}</span>
-            </button>
-          </div>
-        )}
-
-        {/* Tab 4: Theme Blocks Guide */}
-        {activeTab === "blocks" && (
-          <div className={styles.guideBox}>
-            <h3 style={{ margin: "0 0 16px 0", color: "#243F3A" }}>
-              Како да ги додадете Vigour блоковите во вашиот Shopify сајт
-            </h3>
-            <p style={{ color: "#555", lineHeight: 1.6, marginBottom: "24px" }}>
-              Сите 12 секции на сајтот се изградени како нативни Shopify Theme App Extension блокови. Можете да ги влечете (drag-and-drop), преместувате и уредувате во Theme Editor без код.
-            </p>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "16px", marginBottom: "32px" }}>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>1. Vigour Hero Banner</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Главен наслов со жива картичка за следен слободен термин.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>2. Vigour Мапа на Болка</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Интерактивна анатомија со 7 зони и GA4 маркетинг сигнали.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>3. Vigour Services Grid</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Ценовник со релакс, спортски третмани и видео прегледи.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>4. Vigour За Дарко</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Биографија, фотографија и филозофија на основачот.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>5. Vigour Како Функционира</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>3 чекори: Избери третман → Резервирај → Дојди и уживај.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>6. Vigour Видео Програми</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Програми со вежби за закрепнување со YouTube плеер.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>7. Vigour Рецензии</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Слајдер со искрени впечатоци на задоволни клиенти.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>8. Vigour Контакт & Локација</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Viber-first копче, телефон, инстаграм и Google мапа.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>9. Vigour Пакети & Ваучери</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Информативен приказ на пакети од 5/10 сесии и ваучери.</p>
-              </div>
-              <div style={{ padding: "16px", background: "#F7F4F0", borderRadius: "8px", border: "1px solid #E0DED8" }}>
-                <strong>10. Vigour Форма за Резервација</strong>
-                <p style={{ margin: "6px 0 0 0", fontSize: "13px", color: "#666" }}>Комплетен календарски систем поврзан со Google Calendar.</p>
-              </div>
-            </div>
-
-            <div style={{ padding: "16px", background: "#E8F5E9", borderRadius: "8px" }}>
-              <strong>Чекор за активација во Shopify:</strong>
-              <p style={{ margin: "6px 0 0 0", fontSize: "14px", color: "#2E7D32" }}>
-                Одете во <strong>Online Store &gt; Themes &gt; Customize</strong>. Кликнете на <strong>Add section</strong> или <strong>Add block</strong>, изберете го табот <strong>Apps</strong> и додајте ги блоковите според посакуваниот редослед на почетната страна!
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
+      <s-modal
+        id="confirm-modal"
+        heading={pending?.intent === "delete" ? "Избриши го терминот?" : "Откажи го терминот?"}
+      >
+        <s-paragraph>
+          {pending &&
+            (pending.intent === "cancel"
+              ? `${pending.name}, ${pending.when}. Терминот ќе се избрише и од Google Calendar и часот повторно ќе биде слободен на сајтот.`
+              : `${pending.name}, ${pending.when}. Записот ќе се избрише од апликацијата.`)}
+        </s-paragraph>
+        <s-button
+          slot="primary-action"
+          variant="primary"
+          tone="critical"
+          commandFor="confirm-modal"
+          command="--hide"
+          onClick={confirmPending}
+        >
+          {pending?.intent === "delete" ? "Избриши" : "Откажи го терминот"}
+        </s-button>
+        <s-button slot="secondary-actions" commandFor="confirm-modal" command="--hide">
+          Назад
+        </s-button>
+      </s-modal>
     </s-page>
   );
 }

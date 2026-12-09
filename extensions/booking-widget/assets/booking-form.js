@@ -378,7 +378,8 @@
             const result = await res.json();
 
             if (!res.ok) {
-              throw new Error(result.error || t.errorFailed);
+              // The page-language text for the refusal when there is one, else the server's Macedonian message
+              throw new Error((result.code && t["error" + result.code]) || result.error || t.errorFailed);
             }
 
             // Show confirmation

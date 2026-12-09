@@ -87,10 +87,11 @@
             <span>{% render 'vigour-text', value: block.settings.cta_text, key: 'founder.cta' %}</span>
           </a>
 
-          {%- if block.settings.instagram_url != blank -%}
-            <a href="{{ block.settings.instagram_url }}" target="_blank" rel="noopener noreferrer" class="vm-btn-instagram">
+          {%- assign c = app.metafields.vigour.contact.value -%}
+          {%- if c.instagram_url != blank -%}
+            <a href="{{ c.instagram_url }}" target="_blank" rel="noopener noreferrer" class="vm-btn-instagram">
               {% render 'vigour-icons', name: 'instagram' %}
-              <span>{{ block.settings.instagram_text | default: '@vigour.massagestudio' }}</span>
+              <span>@{{ c.instagram | escape }}</span>
             </a>
           {%- endif -%}
         </div>
@@ -115,8 +116,7 @@
     {"type": "text", "id": "founder_name", "label": "Founder name"},
     {"type": "text", "id": "cta_text", "label": "CTA button text"},
     {"type": "text", "id": "booking_link", "label": "Booking link"},
-    {"type": "text", "id": "instagram_text", "label": "Instagram handle"},
-    {"type": "text", "id": "instagram_url", "label": "Instagram URL"}
+    {"type": "paragraph", "content": "The Instagram button uses the Vigour app: Контакт."}
   ]
 }
 {% endschema %}

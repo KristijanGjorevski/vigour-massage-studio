@@ -11,11 +11,11 @@ Also referred to as the **"Najdo studio"** project (claude.ai). All customer-fac
 
 | Part | Where | What it does |
 |---|---|---|
-| Admin dashboard | `app/routes/app._index.tsx` | Booking metrics, appointments table (complete/cancel/delete), services & price list (+ add service), Google Calendar connect, theme-block guide |
+| Admin dashboard | `app/routes/app._index.tsx` | Polaris page: calendar status, booking metrics, bookings table (complete; cancel and delete ask first and free the time in Google Calendar), treatment list |
 | Storefront API | `app/routes/proxy.*.ts` | Reached via Shopify App Proxy `/apps/vigour/*` → app `/proxy/*`. `bookings` (services, free slots, next slot, create booking), `exercises`, `pain-map` |
 | Scheduling | `app/services/schedule.server.ts` | Europe/Skopje time handling, working slots, overlap-based availability, next free slot |
 | Proxy auth | `app/services/proxy.server.ts` | `requireProxyShop()` — verifies Shopify signature, returns trusted shop |
-| Google Calendar | `app/services/googleCalendar.server.ts`, `app/routes/api.google-callback.ts` | OAuth (signed state), FreeBusy reads, event creation |
+| Google Calendar | `app/services/googleCalendar.server.ts`, `app/routes/app.calendar.tsx` | Google service account (one robot account for the app); the studio shares its calendar with it and enters the calendar ID on the "Календар" page. FreeBusy reads, event creation |
 | Theme blocks | `extensions/booking-widget/` | 15 "VM" app blocks: header, mobile bar, hero (live next slot), pain map, services grid, founder, how it works, programs, video reels, reviews, pricing, first-time offer, booking form, contact (Viber-first), footer. Locales `mk` + `en` |
 | Data | `prisma/schema.prisma` (SQLite) | Session, Service, Appointment, GoogleAuth, Program, Exercise, PainZone |
 
@@ -65,11 +65,13 @@ Picked up the codebase built with another AI, analysed it, and worked through th
 ### A. Required before it works end-to-end (manual, by you)
 1. **Run `shopify app dev`** and approve the new `write_app_proxy` scope. Check `https://<store>/apps/vigour/bookings` returns JSON on the dev store.
    - Proxy prefix/subpath only apply to *new* installs — if the dev store already had the app, set it in admin (Settings → Apps → app → App proxy) or reinstall.
-2. **Google Cloud setup** (never configured yet):
-   - Create OAuth client (Web), enable Google Calendar API.
-   - Env vars: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, optionally `GOOGLE_REDIRECT_URI`.
-   - Add `https://<app-url>/api/google-callback` as an authorized redirect URI. Dev tunnel URLs change each run → pin `GOOGLE_REDIRECT_URI` / use a fixed tunnel.
-   - In the dashboard click "Поврзи Google Calendar" and test a booking lands in Darko's calendar at the right Skopje time.
+2. **Google Calendar** (changed 2026-12-09 from per-shop Google sign-in to a service account: no sign-in screen, no
+   "unverified app" warning or Google review, nothing expires, same in dev and live):
+   - Once, for the app: in the Google Cloud project enable the Google Calendar API, create a service account and a JSON key.
+     Dev: key file outside the repo, `GOOGLE_SERVICE_ACCOUNT_FILE=<path>` in `.env`. Hosting: `GOOGLE_SERVICE_ACCOUNT_JSON`
+     (the key's JSON, plain or base64) as a secret.
+   - Per studio: share the calendar with the service account's e-mail ("Make changes to events"), then paste the Calendar
+     ID on the app's "Календар" page, which checks the access before saving. Then test a booking lands at the right Skopje time.
 3. **Production deploy:** `shopify app deploy` (not run yet). Also choose hosting — SQLite is fine for a single server but needs a persistent disk; consider Postgres.
 
 ### Design implementation, in phases (do these before the cleanup in B)
@@ -248,7 +250,8 @@ Each phase is done in order, on its own git branch. Tick a step when it's done.
   - Decision: cPay / CaSys. Merchant account, gateway activation and Shopify payment-provider configuration remain external manual setup.
 - [x] 5.2 Decide how online booking payments work: Shopify checkout or handled by the app
   - Decision: Shopify checkout. Final implementation depends on cPay provider activation and a draft-order/payment test.
-- [ ] 5.3 Programs as Shopify products with two tiers (Онлајн / Онлајн + студио)
+- [x] 5.3 Programs as Shopify products with two tiers (Онлајн / Онлајн + студио)
+  - Done in T9 (below).
 - [x] 5.4 Session packs, gift vouchers and equipment as Shopify products
   - The VM Pricing block now accepts a Shopify collection and renders real products with add-to-cart actions. Temporary cards remain as fallback until the collection is selected.
 - [x] 5.5 Cart and checkout
@@ -352,7 +355,6 @@ To do:
   Decided: Shopify's own parts (cart, product page, search, checkout) show prices as "ден." in English too; the store has
   one money format for all languages. Our own sections show "MKD" in English.
   Still open:
-  - Reviews (home, programs) are typed into the block in Macedonian: make them editable in admin, with English.
   - "Availability" / "Price" filter labels on MK pages: translate in the Search & Discovery app.
   - Privacy policy is Shopify's English template; refund and terms policies don't exist yet (Darko, before launch).
   - Password page text is English (goes away at launch). Emails and checkout were not scanned.
@@ -369,14 +371,29 @@ new clients.
 
 - [ ] 9.1 Gather the client's details and content (checklist in the client file): address, hours, e-mail, photos, videos, texts.
   Basics received 2026-12-08: store name, owner, mobile, Instagram, area, map link, working days (Mon–Sat).
-- [ ] 9.2 Move the contact details out of the code into Shopify, editable by the client in admin: phone, Viber, Instagram,
-  address, map link, working hours, e-mail. Today the phone and Viber number are written into 7 places (contact section,
-  footer, packages ×3, first-visit offer, booking form), and the contact section's address and map are placeholders ("Skopje").
+- [x] 9.2 **Contact details the client edits himself** (done 2026-12-09). The app's "Контакт" page (phone, Viber, Instagram,
+  address in MK and EN, what to search on Google Maps) saves them as an app-data metafield `vigour.contact`, with the call,
+  Viber, Instagram and map links worked out on save. The contact section (Viber card, phone, Instagram, map, address,
+  directions), footer, mobile bar, booking fallback, first-visit offer and the founder's Instagram button read it; an empty
+  field hides its button. The block settings that held a phone, Viber or map are gone, and no contact detail is left in the
+  code. Hours are 9.3. E-mail: the contact form already goes to the store's contact e-mail (Settings → General, 9.4).
+- [x] **Reviews editable in admin, with English** (done 2026-12-09). Content → Metaobjects → "Vigour review" (name, review,
+  treatment and area, stars, order), translated in Translate & Adapt. The app creates the four sample reviews with English
+  on first run (only while the shop has no reviews). The rating summary ("4,9 · 40+ рецензии") is two block settings; empty
+  rating hides it. The sample reviews and numbers are placeholders until Darko's real Google reviews (7.4).
 - [x] 9.3 **Opening hours the client edits himself** (done 2026-12-09). The app's "Работно време" page (open/closed,
   from, to for each day) saves them as an app-data metafield `vigour.opening_hours` on the app installation; the booking
   slots, the contact section's hours lines and "open now" all read it. Defaults (Mon–Sat 10–22, Sun 12–18) are saved on
   install. Booking follows a save at once; the contact page within about 3 minutes. A shop metafield was tried first, but
   it reached the storefront 7+ minutes late and the MK and EN pages lagged differently. Later: days off.
+- [x] **Bookings tested live, dashboard rebuilt** (2026-12-09). Real bookings through the MK and EN forms reach the database
+  and "Vigour термини" at the right Skopje time; a busy time in Google is not offered; PRVPAT twice and a double booking are
+  refused. Fixes from the test: cancelling (or deleting a confirmed booking) now deletes its Google event, so the time is free
+  again on the site (before, it stayed blocked); booking refusals carry a `code` and the form shows them in the page's
+  language (they were Macedonian on /en); the event location is the address from the "Контакт" page. The dashboard is
+  rebuilt with Polaris components (its CSS module was not applied in admin): Macedonian dates and prices formatted on the
+  server, coming bookings first, a confirm dialog for cancel and delete. The Google Calendar and theme-block tabs are gone
+  (the "Календар" page replaces the first; the second was out of date).
 - [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
   e-mail, Google Calendar, card payment merchant account, Google Business Profile.
 
@@ -386,13 +403,13 @@ new clients.
 - Replace placeholder YouTube IDs `dQw4w9WgXcQ` in `video_reels.liquid` / `video-reels.js` with real Vigour videos; program
   exercise videos are set on the `$app:exercise` entries in Shopify (video_id, empty until Darko sends them).
 - Storefront fallbacks: done. `hero-banner.js` (2.3) and `booking-form.js` (bug fixes below) no longer invent a time or a service; they show a message with Retry, Viber and phone.
-- Lint (`npm run lint`, 12 errors as of 2026-11-22): label/control association in the add-service form (`app._index.tsx`), `any` in `googleCalendar.server.ts`, React-hook naming in `booking-form.js`, unused variables in `hero-banner.js` and `programs-preview.js`, empty `catch` blocks in `vigour-header.js`.
+- Lint (`npm run lint`, 12 errors as of 2026-11-22; the `app._index.tsx` and `googleCalendar.server.ts` ones are fixed): React-hook naming in `booking-form.js`, unused variables in `hero-banner.js` and `programs-preview.js`, empty `catch` blocks in `vigour-header.js`.
 - Template leftovers in the repo root: Shopify's template `CHANGELOG.md` and `README.md` → replace the README with a project README; check whether `pnpm-workspace.yaml` is needed (the project uses npm).
 - Seed data duplicated in `proxy.bookings.ts` and `app._index.tsx` → move to one shared module.
 
 ### C. Later / ideas
-- Customer confirmation email/SMS (Viber?) after booking; reminder before appointment.
-- Cancel/complete in dashboard should update/delete the Google Calendar event (`googleEventId` is stored but unused for that).
+- Customer e-mails: booking confirmation and cancellation notice (next), reminder the day before (needs a timed job, after
+  hosting). Sender: a studio Gmail owned by Darko, through an app password; tested first with a fake inbox (Ethereal).
 - Admin UI to edit/delete services, working hours, days off, and pain-map zones (PainZone table exists but nothing seeds/edits it).
 - Rate limiting on booking POST (proxy is signed, but a bot on the storefront can still spam).
 - Escape user input in the booking receipt `innerHTML` (`booking-form.js`).

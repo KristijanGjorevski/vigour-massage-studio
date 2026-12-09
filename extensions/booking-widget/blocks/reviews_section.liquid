@@ -17,101 +17,89 @@
       <p class="vm-reviews-subtitle">
         {% render 'vigour-text', value: block.settings.subheading, key: 'reviews.subheading' %}
       </p>
-      <div class="vm-review-score-summary" aria-label="Google reviews rating">
-        <strong>4,9</strong>
-        <span aria-hidden="true">★★★★★</span>
-        <small>40+ рецензии</small>
-      </div>
+      {%- if block.settings.rating != blank -%}
+        {%- liquid
+          assign rating = block.settings.rating | strip
+          if request.locale.iso_code == 'en'
+            assign rating = rating | replace: ',', '.'
+          else
+            assign rating = rating | replace: '.', ','
+          endif
+        -%}
+        <div class="vm-review-score-summary" aria-label="{{ 'reviews.rating_label' | t | escape }}">
+          <strong>{{ rating }}</strong>
+          <span aria-hidden="true">★★★★★</span>
+          {%- if block.settings.review_count > 0 -%}
+            <small>{{ 'reviews.count' | t: number: block.settings.review_count }}</small>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
     </div>
 
     <div class="vm-reviews-carousel-wrap">
+      {%- liquid
+        comment
+          Reviews come from Shopify (Content → Metaobjects → Vigour review), translated in
+          Translate & Adapt. Shopify returns them in no set order: sort by "Order on the page".
+        endcomment
+        assign reviews = metaobjects['$app:review'].values
+        assign order = ''
+        for r in reviews
+          assign pos = r.position.value | default: 999 | plus: 1000
+          assign order = order | append: pos | append: ':' | append: r.system.handle | append: ','
+        endfor
+        assign order = order | split: ',' | sort
+        if request.locale.iso_code == 'en'
+          assign open_quote = '“'
+          assign close_quote = '”'
+        else
+          assign open_quote = '„'
+          assign close_quote = '“'
+        endif
+      -%}
       <div class="vm-reviews-track">
-        
-        <div class="vm-review-card">
-          <div class="vm-review-stars">
-            {% for i in (1..5) %}
-              {% render 'vigour-icons', name: 'star' %}
-            {% endfor %}
-          </div>
-          <p class="vm-review-text">
-            „После месеци константна болка во вратот и главоболки од 8 часа дневно пред компјутер, уште по првиот третман кај Дарко почувствував огромно олеснување. Точно знае каде е проблемот и со каков притисок да пристапи.“
-          </p>
-          <div class="vm-review-author">
-            <div class="vm-review-avatar">СК</div>
-            <div class="vm-review-info">
-              <span class="vm-review-name">
-                Стефан К.
-                <span class="vm-review-badge-verified">{% render 'vigour-icons', name: 'check' %}</span>
-              </span>
-              <span class="vm-review-meta">Спортска масажа · Скопје</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="vm-review-card">
-          <div class="vm-review-stars">
-            {% for i in (1..5) %}
-              {% render 'vigour-icons', name: 'star' %}
-            {% endfor %}
-          </div>
-          <p class="vm-review-text">
-            „Амбиентот е совршено смирувачки, а релакс масажата е на ниво на врвен спа центар. Дарко е исклучително професионален и внимателен. Се чувствував целосно препородена по 60 минути.“
-          </p>
-          <div class="vm-review-author">
-            <div class="vm-review-avatar">ЕМ</div>
-            <div class="vm-review-info">
-              <span class="vm-review-name">
-                Елена М.
-                <span class="vm-review-badge-verified">{% render 'vigour-icons', name: 'check' %}</span>
-              </span>
-              <span class="vm-review-meta">Релакс масажа (цело тело)</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="vm-review-card">
-          <div class="vm-review-stars">
-            {% for i in (1..5) %}
-              {% render 'vigour-icons', name: 'star' %}
-            {% endfor %}
-          </div>
-          <p class="vm-review-text">
-            „Како рекреативен тркач, спортската масажа во Vigour ми е задолжителен ритуал за регенерација. Длабок притисок врз нозете и грбот, без непотребна болка, и одлични совети за вежби дома.“
-          </p>
-          <div class="vm-review-author">
-            <div class="vm-review-avatar">АП</div>
-            <div class="vm-review-info">
-              <span class="vm-review-name">
-                Александар П.
-                <span class="vm-review-badge-verified">{% render 'vigour-icons', name: 'check' %}</span>
-              </span>
-              <span class="vm-review-meta">Спортска масажа · Аеродром</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="vm-review-card">
-          <div class="vm-review-stars">
-            {% for i in (1..5) %}
-              {% render 'vigour-icons', name: 'star' %}
-            {% endfor %}
-          </div>
-          <p class="vm-review-text">
-            „Масажата на стапала и рефлексологијата се неверојатно искуство! Стојам цел ден на нозе и чувствував постојан замор. Ефектот беше моментален, чекорот веднаш ми олесна. Чисто 10/10!“
-          </p>
-          <div class="vm-review-author">
-            <div class="vm-review-avatar">МТ</div>
-            <div class="vm-review-info">
-              <span class="vm-review-name">
-                Марија Т.
-                <span class="vm-review-badge-verified">{% render 'vigour-icons', name: 'check' %}</span>
-              </span>
-              <span class="vm-review-meta">Масажа на стапала · Карпош</span>
-            </div>
-          </div>
-        </div>
-
+        {%- for item in order -%}
+          {%- assign handle = item | split: ':' | last -%}
+          {%- for r in reviews -%}
+            {%- if r.system.handle == handle -%}
+              {%- liquid
+                assign stars = r.rating.value | default: 5 | at_least: 1 | at_most: 5
+                assign words = r.author.value | strip | split: ' '
+                assign initials = words[0] | slice: 0 | upcase
+                if words.size > 1
+                  assign second = words[1] | slice: 0 | upcase
+                  assign initials = initials | append: second
+                endif
+              -%}
+              <div class="vm-review-card">
+                <div class="vm-review-stars" role="img" aria-label="{{ 'reviews.stars' | t: number: stars | escape }}">
+                  {%- for i in (1..stars) -%}
+                    {% render 'vigour-icons', name: 'star' %}
+                  {%- endfor -%}
+                </div>
+                <p class="vm-review-text">{{ open_quote }}{{ r.text.value | strip | escape | newline_to_br }}{{ close_quote }}</p>
+                <div class="vm-review-author">
+                  <div class="vm-review-avatar" aria-hidden="true">{{ initials }}</div>
+                  <div class="vm-review-info">
+                    <span class="vm-review-name">
+                      {{ r.author.value | escape }}
+                      <span class="vm-review-badge-verified">{% render 'vigour-icons', name: 'check' %}</span>
+                    </span>
+                    {%- if r.detail.value != blank -%}
+                      <span class="vm-review-meta">{{ r.detail.value | escape }}</span>
+                    {%- endif -%}
+                  </div>
+                </div>
+              </div>
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}
       </div>
+
+      {%- if reviews.size == 0 and request.design_mode -%}
+        <p class="vm-reviews-subtitle">Add reviews in Shopify admin: Content → Metaobjects → Vigour review.</p>
+      {%- endif -%}
 
       <div class="vm-carousel-controls">
         <button type="button" class="vm-carousel-arrow vm-carousel-prev" aria-label="{{ 'reviews.previous' | t | escape }}">
@@ -143,7 +131,11 @@
   "settings": [
     {"type": "text", "id": "eyebrow", "label": "Eyebrow"},
     {"type": "text", "id": "heading", "label": "Heading"},
-    {"type": "textarea", "id": "subheading", "label": "Subheading"}
+    {"type": "textarea", "id": "subheading", "label": "Subheading"},
+    {"type": "header", "content": "Rating summary"},
+    {"type": "paragraph", "content": "The reviews themselves are in Content → Metaobjects → Vigour review."},
+    {"type": "text", "id": "rating", "label": "Average rating (e.g. 4,9)", "info": "Leave empty to hide the rating summary.", "default": "4,9"},
+    {"type": "number", "id": "review_count", "label": "Number of reviews", "info": "Shown as \"40+ reviews\". 0 hides it.", "default": 40}
   ]
 }
 {% endschema %}

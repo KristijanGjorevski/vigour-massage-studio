@@ -28,9 +28,12 @@
             <span>{% render 'vigour-text', value: block.settings.cta_text, key: 'offer.cta' %}</span>
           </a>
 
-          <a href="viber://chat?number=38975304171" class="vm-prvpat-btn-outline">
-            <span>{{ 'offer.viber' | t }}</span>
-          </a>
+          {%- assign viber_number = app.metafields.vigour.contact.value.viber_number -%}
+          {%- if viber_number != blank -%}
+            <a href="viber://chat?number={{ viber_number }}" class="vm-prvpat-btn-outline">
+              <span>{{ 'offer.viber' | t }}</span>
+            </a>
+          {%- endif -%}
         </div>
       </div>
 

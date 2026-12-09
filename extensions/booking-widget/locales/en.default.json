@@ -166,7 +166,10 @@
 "subheading": "Honest impressions from people who got the ease back in their bodies thanks to the individual approach at Vigour.",
 "previous": "Previous",
 "next": "Next",
-"go_to_slide": "Go to slide {{ number }}"
+"go_to_slide": "Go to slide {{ number }}",
+"rating_label": "Google rating",
+"count": "{{ number }}+ reviews",
+"stars": "{{ number }} out of 5 stars"
 },
 "offer": {
 "heading": "Your first treatment is 10% cheaper.",
@@ -201,7 +204,7 @@
 "promo_label": "Promo code",
 "name_placeholder": "Full name *",
 "email_placeholder": "Email *",
-"phone_placeholder": "Phone number (e.g. 075 304 171) *",
+"phone_placeholder": "Phone number (e.g. 070 123 456) *",
 "notes_placeholder": "Focus areas (neck, back), injuries, tension or special notes...",
 "discount_notice_html": "<strong>Offer:</strong> 5% off when you pay by card in the studio!",
 "button": "Confirm booking",
@@ -230,7 +233,7 @@
 "subheading": "The fastest way to ask a question or talk directly to the therapist is a message on Viber or Instagram.",
 "viber_title": "Chat directly on Viber",
 "viber_sub": "An instant answer about free times and questions",
-"viber_button": "Message on Viber (+389 75 304 171)",
+"viber_button": "Message on Viber ({{ number }})",
 "phone_label": "Phone call",
 "instagram_label": "Instagram DM",
 "hours_title": "Studio opening hours",
@@ -255,7 +258,6 @@
 "faq_5_q": "Do you treat acute pain?",
 "faq_5_a": "The therapist will assess the pain area. If you have an acute medical condition, consult a doctor.",
 "map_title": "Vigour Massage Studio location",
-"address": "Skopje, North Macedonia",
 "directions": "Open directions"
 },
 "footer": {

@@ -11,6 +11,7 @@ import type { AdminGraphql } from "./serviceCatalog.server";
 import { ensureOpeningHours } from "./openingHours.server";
 import { seedDefaultPackages } from "./seedPackages.server";
 import { seedDefaultPrograms } from "./seedPrograms.server";
+import { seedDefaultReviews } from "./seedReviews.server";
 
 const HANDLES_QUERY = `#graphql
   query VigourServiceHandles {
@@ -228,6 +229,15 @@ export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
     done = done && packages.englishChecked && packages.errors.length === 0;
   } catch (error) {
     console.error(`Vigour packages seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
+    done = false;
+  }
+  try {
+    const reviews = await seedDefaultReviews(admin);
+    if (reviews.created.length || reviews.translatedFields) console.log(`Vigour reviews seed for ${shop}:`, reviews);
+    if (reviews.errors.length) console.error(`Vigour reviews seed errors for ${shop}:`, reviews.errors);
+    done = done && reviews.englishChecked && reviews.errors.length === 0;
+  } catch (error) {
+    console.error(`Vigour reviews seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
     done = false;
   }
   try {
