@@ -39,6 +39,27 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/**
+ * Booking refusals. `code` lets the form show its own text in the page's language
+ * (booking-texts-<lang>.json: "error" + code); `error` is the Macedonian fallback.
+ */
+const ERRORS = {
+  Missing: "Недостасуваат задолжителни податоци за резервација.",
+  Invalid: "Проверете ги внесените податоци (име, е-пошта, телефон).",
+  Payment: "Изберете начин на плаќање.",
+  PromoInvalid: "Промо-кодот не е валиден.",
+  BadDate: "Невалиден датум или термин.",
+  DateRange: "Термините можат да се резервираат до 60 дена однапред.",
+  ServiceGone: "Избраниот третман не постои. Освежете ја страната и обидете се повторно.",
+  PromoUsed: `Кодот ${FIRST_VISIT_CODE} важи само за прв термин. Избришете го кодот и обидете се повторно.`,
+  Taken: "Овој термин е веќе зафатен. Ве молиме изберете друг час.",
+  Server: "Грешка при процесирање на резервацијата. Обидете се повторно.",
+} as const;
+
+function fail(code: keyof typeof ERRORS, status: number) {
+  return json({ error: ERRORS[code], code }, status);
+}
+
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { shop, admin } = await requireProxyContext(request);
@@ -103,7 +124,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const promoCode = normalizePromoCode(body?.promoCode);
 
     if (typeof serviceId !== "string" || !serviceId || !customerName || !customerEmail || !date || !timeSlot) {
-      return json({ error: "Недостасуваат задолжителни податоци за резервација." }, 400);
+      return fail("Missing", 400);
     }
 
     if (
@@ -113,37 +134,34 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       customerPhone.length > MAX_LEN.phone ||
       notes.length > MAX_LEN.notes
     ) {
-      return json({ error: "Проверете ги внесените податоци (име, е-пошта, телефон)." }, 400);
+      return fail("Invalid", 400);
     }
 
     if (!paymentMethod) {
-      return json({ error: "Изберете начин на плаќање." }, 400);
+      return fail("Payment", 400);
     }
     if (promoCode && promoCode !== FIRST_VISIT_CODE) {
-      return json({ error: "Промо-кодот не е валиден." }, 400);
+      return fail("PromoInvalid", 400);
     }
 
     if (!isValidDateStr(date) || !isValidTimeStr(timeSlot)) {
-      return json({ error: "Невалиден датум или термин." }, 400);
+      return fail("BadDate", 400);
     }
     const today = studioToday();
     if (date < today || date > addDays(today, 60)) {
-      return json({ error: "Термините можат да се резервираат до 60 дена однапред." }, 400);
+      return fail("DateRange", 400);
     }
 
     // Price from the current Shopify treatment, not a copy up to a minute old
     await syncServices(shop, admin, { force: true });
     const service = await prisma.service.findFirst({ where: { id: serviceId, shop, active: true } });
     if (!service) {
-      return json({ error: "Избраниот третман не постои. Освежете ја страната и обидете се повторно." }, 400);
+      return fail("ServiceGone", 400);
     }
 
     const usesFirstVisitCode = promoCode === FIRST_VISIT_CODE;
     if (usesFirstVisitCode && !(await isFirstVisit(shop, customerEmail))) {
-      return json(
-        { error: `Кодот ${FIRST_VISIT_CODE} важи само за прв термин. Избришете го кодот и обидете се повторно.` },
-        400,
-      );
+      return fail("PromoUsed", 400);
     }
     const price = priceBooking(service.price, paymentMethod, usesFirstVisitCode);
 
@@ -152,7 +170,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const hours = await getOpeningHours(shop, admin);
     const freeSlots = await getAvailableSlots(shop, hours, date, service.duration);
     if (!freeSlots.includes(timeSlot)) {
-      return json({ error: "Овој термин е веќе зафатен. Ве молиме изберете друг час." }, 409);
+      return fail("Taken", 409);
     }
 
     const startTime = studioTimeToUtc(date, timeSlot);
@@ -191,7 +209,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     });
 
     if (!appointment) {
-      return json({ error: "Овој термин е веќе зафатен. Ве молиме изберете друг час." }, 409);
+      return fail("Taken", 409);
     }
 
     // Google Calendar sync (best effort — booking stands even if this fails)
@@ -230,6 +248,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     );
   } catch (error) {
     console.error("Error creating appointment:", error);
-    return json({ error: "Грешка при процесирање на резервацијата. Обидете се повторно." }, 500);
+    return fail("Server", 500);
   }
 };
