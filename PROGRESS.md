@@ -298,10 +298,93 @@ Decided 2026-11-23: these stay as they are until the end, because texts, massage
 - [x] Programs cards: grid minimum is now `min(100%, 300px)` and padding, gap and title size scale with the screen, so no card is ever wider than the screen.
 - [x] Booking form: when the calendar can't be reached it shows a message (Retry, Viber, phone) instead of made-up services and times. If only the slots for a chosen date fail, it shows a message with Retry inside the form.
 
+#### Phase 8: Every text on the site in both languages (started 2026-12-07)
+
+Goal: switching MK/EN changes **every** text on the site, including the content Darko edits. Content moves into Shopify, where Darko
+edits it in admin and translates it in Translate & Adapt. Locale files stay for the short interface texts only.
+
+Done so far (branch `feat/translatable-services-programs`, not committed yet):
+- [x] Store languages: Macedonian is the default, English is published under `/en` (switched 2026-12-08). The Macedonian texts lost
+  in the switch were restored: 13 theme texts (404, cart, collections, password, product), page titles (Услуги, Програми, Резервација,
+  Продавница, Контакт) and the home collection (Почетна страница), each with its English translation.
+- [x] T1 Treatment and exercise types in Shopify (`$app:service`, `$app:exercise`, program product fields) in `shopify.app.toml`.
+- [x] T2–T5 The 6 default treatments in one shared file (`app/content/defaults.server.ts`). They are created in Shopify on first
+  dashboard load with their English translations, and copied into the Service table for booking (cached 15 min, checked again before
+  every booking). The dashboard's add-service form is replaced by a link to Shopify admin.
+- [x] Step-1 test (2026-12-08): the theme block reads the treatments with `metaobjects['$app:service']` and gets English in `/en`
+  ("Foot Massage") and Macedonian on the default site ("Масажа на Стапала"). Shopify returns them in no set order, so blocks must
+  sort them by the `position` field.
+
+To do:
+- [x] **Fix:** reading the list right after creating the treatments can return an empty list; the app then kept its old copy
+  (on 2026-12-08 the booking form offered only a deleted test treatment until a manual re-sync). An empty list is no longer
+  cached, and the dashboard asks up to 3 more times after creating the treatments.
+- [x] T7 **Services cards in both languages** (seen 2026-12-08: the cards on Услуги were Macedonian in the English version too).
+  The cards are built from the treatments in Shopify, sorted by `position`; the badge picks the card's colours and video label.
+  "Book appointment" links carry the handle (`?service=relax-full`) and the booking form selects the treatment by it. A new
+  browser suite `services-cards.mjs` checks MK and EN (21 checks).
+- [x] T8 The booking form's list shows the treatment names in the page's language (the block passes the translated names by
+  handle; the calendar and dashboard keep the Macedonian names). The pain map's Book button selects the treatment by handle
+  (`SERVICE_BY_ZONE`). The footer service links were already in both languages. `services-cards.mjs` now has 27 checks.
+- [x] T9 **Programs are Shopify products.** On first dashboard load the app creates the prototype's 4 programs (Здрав грб,
+  Врат и рамена, Силно колено, Мобилност 30+) as active Online Store products tagged `vigour-program`: package option
+  "Онлајн" / "Онлајн + студио" with MKD prices, digital (no shipping), description with who it is for and the weekly plan,
+  and metafields for weeks, videos, minutes a day, level and the studio note. Their exercises are `$app:exercise`
+  metaobjects (an intro video first, the free one; video IDs empty until Darko adds them). A "Програми" collection
+  (`/collections/programs`) picks them up by tag. English is registered for every text. Runs once: it never overwrites
+  edits and never brings back a deleted program. Needs the new `write_publications` scope.
+- [x] T10 **The programs section shows the program products** from the "programs" collection (oldest first), like the
+  prototype: preview, weeks / videos / minutes a day / level, the description, the exercise list (the first free, the rest
+  locked: their video IDs never reach the page), the two packages with prices, and Buy (Shopify's product form). Prices use
+  the site's format (1.990 ден. / 1,990 MKD). "Programs shown" setting (1–8). App-owned fields are read as
+  `product.metafields['$app']`: a bare `app` namespace is a public one. Its short labels sit in the block because `mk.json`
+  is at its size limit. New browser suite `programs.mjs` (36 checks, MK + EN, real add to cart).
+- [x] T11 Removed the old exercises route (`/apps/vigour/exercises`) and the Program/Exercise tables (migration
+  `20261209120000_remove_programs_exercises`); programs and exercises live only in Shopify now.
+- [x] **Full language check** (2026-12-09): a scan of every storefront page in MK and EN (home, services, programs, shop,
+  booking, contact, cart, all products, search, 404, policies, a product page, the password page), visible and hidden text,
+  labels and page titles. Fixed:
+  - EN booking form: the chosen treatment's description and the summary line were the API's Macedonian; the page now
+    sends each treatment's name and description in its language.
+  - Shop page: the three Macedonian sample cards became real products (tag `vigour-package`, collection `packages`) with
+    English, created by the app like the programs; the block shows them with add to cart.
+  - "Buy it now" (Shopify's express checkout, no Macedonian) hidden on the product page (live theme, product template).
+  Decided: Shopify's own parts (cart, product page, search, checkout) show prices as "ден." in English too; the store has
+  one money format for all languages. Our own sections show "MKD" in English.
+  Still open:
+  - Reviews (home, programs) are typed into the block in Macedonian: make them editable in admin, with English.
+  - "Availability" / "Price" filter labels on MK pages: translate in the Search & Discovery app.
+  - Privacy policy is Shopify's English template; refund and terms policies don't exist yet (Darko, before launch).
+  - Password page text is English (goes away at launch). Emails and checkout were not scanned.
+- [x] Pain map prices: each zone's price and minutes (e.g. "800 - 1,000 MKD", "45 min") are the lowest–highest of its
+  treatments in Shopify (`SERVICES_FOR_PRICE` in `pain-map.js`), so a price change in admin shows up there too; hidden when
+  the zone's treatments are gone. The zone texts stay in `pain-zones-mk|en.json`. Which treatments a zone recommends is still
+  set in code.
+
+#### Phase 9: Client information, in one place (added 2026-12-08)
+
+Goal: the store runs on the client's details and accounts, not the developer's, and a store for the next client needs no code
+changes. The collected details live **outside this repo** (it is public): `../client-info/<client>.md`, with `TEMPLATE.md` for
+new clients.
+
+- [ ] 9.1 Gather the client's details and content (checklist in the client file): address, hours, e-mail, photos, videos, texts.
+  Basics received 2026-12-08: store name, owner, mobile, Instagram, area, map link, working days (Mon–Sat).
+- [ ] 9.2 Move the contact details out of the code into Shopify, editable by the client in admin: phone, Viber, Instagram,
+  address, map link, working hours, e-mail. Today the phone and Viber number are written into 7 places (contact section,
+  footer, packages ×3, first-visit offer, booking form), and the contact section's address and map are placeholders ("Skopje").
+- [x] 9.3 **Opening hours the client edits himself** (done 2026-12-09). The app's "Работно време" page (open/closed,
+  from, to for each day) saves them as an app-data metafield `vigour.opening_hours` on the app installation; the booking
+  slots, the contact section's hours lines and "open now" all read it. Defaults (Mon–Sat 10–22, Sun 12–18) are saved on
+  install. Booking follows a save at once; the contact page within about 3 minutes. A shop metafield was tried first, but
+  it reached the storefront 7+ minutes late and the MK and EN pages lagged differently. Later: days off.
+- [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
+  e-mail, Google Calendar, card payment merchant account, Google Business Profile.
+
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
 - Remove template leftovers: `product.metafields.app.demo_info`, `metaobjects.app.example`, the "Additional page" route + nav link; review whether `write_products`/metaobject scopes are still needed.
-- Replace placeholder YouTube IDs `dQw4w9WgXcQ` in `programs_preview.liquid`, `video_reels.liquid` and `DEFAULT_PROGRAMS` (`proxy.exercises.ts`) with real Vigour videos.
+- Replace placeholder YouTube IDs `dQw4w9WgXcQ` in `video_reels.liquid` / `video-reels.js` with real Vigour videos; program
+  exercise videos are set on the `$app:exercise` entries in Shopify (video_id, empty until Darko sends them).
 - Storefront fallbacks: done. `hero-banner.js` (2.3) and `booking-form.js` (bug fixes below) no longer invent a time or a service; they show a message with Retry, Viber and phone.
 - Lint (`npm run lint`, 12 errors as of 2026-11-22): label/control association in the add-service form (`app._index.tsx`), `any` in `googleCalendar.server.ts`, React-hook naming in `booking-form.js`, unused variables in `hero-banner.js` and `programs-preview.js`, empty `catch` blocks in `vigour-header.js`.
 - Template leftovers in the repo root: Shopify's template `CHANGELOG.md` and `README.md` → replace the README with a project README; check whether `pnpm-workspace.yaml` is needed (the project uses npm).

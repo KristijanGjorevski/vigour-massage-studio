@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Programs Preview — Vigour Massage Studio (Video Exercises)
+   Programs — Vigour Massage Studio (program products from the "programs" collection)
    ========================================================================== */
 
 .vm-programs-section {
@@ -29,150 +29,345 @@
   line-height: 1.6;
 }
 
-/* Programs Grid */
-.vm-programs-grid {
-  display: grid;
-  /* min(100%, …) keeps a card from ever being wider than the screen */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: clamp(16px, 3vw, 32px);
+.vm-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.vm-program-card {
-  background: var(--vm-cream-light);
-  border-radius: var(--vm-radius-lg);
-  overflow: hidden;
-  border: 1px solid var(--vm-border);
-  box-shadow: var(--vm-shadow-card);
-  transition: var(--vm-transition-slow);
+/* One card per program: preview on the left, details and buying on the right */
+.vm-prog-list {
   display: flex;
   flex-direction: column;
+  gap: 26px;
 }
 
-.vm-program-card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--vm-shadow-elevated);
-  border-color: var(--vm-green-mid);
-}
-
-/* Card Media with Play button */
-.vm-program-media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, var(--vm-green-deep) 0%, var(--vm-green-dark) 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+.vm-prog {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  background: var(--vm-card);
+  border: 1px solid var(--vm-line);
+  border-radius: 28px;
   overflow: hidden;
 }
 
-.vm-program-play-btn {
-  width: 56px;
-  height: 56px;
+.vm-prog-vis {
+  position: relative;
+  min-height: 340px;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: inherit;
+}
+
+button.vm-prog-vis {
+  cursor: pointer;
+}
+
+.vm-prog-vis::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(15, 30, 25, 0.55) 100%);
+}
+
+.vm-tone-1 { background: radial-gradient(80% 60% at 30% 25%, #F2ECE6, transparent 70%), linear-gradient(160deg, #DCD0C4, #C9D6CF); }
+.vm-tone-2 { background: radial-gradient(80% 60% at 70% 20%, #DCE6E1, transparent 70%), linear-gradient(160deg, #3E6A60, #243F3A); }
+.vm-tone-3 { background: radial-gradient(80% 60% at 30% 80%, #EFE8E1, transparent 70%), linear-gradient(200deg, #C7B6A6, #EEE8E1); }
+.vm-tone-4 { background: radial-gradient(70% 60% at 60% 30%, #7FA096, transparent 70%), linear-gradient(160deg, #2F5A51, #243F3A); }
+
+.vm-prog-play {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: var(--vm-gold);
-  color: var(--vm-green-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
-  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  background: var(--vm-card);
+  color: var(--vm-house);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s ease;
 }
 
-.vm-program-media:hover .vm-program-play-btn {
-  transform: scale(1.15);
-  background: #E5CBA7;
+.vm-prog-play svg {
+  width: 24px;
+  height: 24px;
+  margin-left: 3px;
 }
 
-.vm-program-badge {
+button.vm-prog-vis:hover .vm-prog-play,
+button.vm-prog-vis:focus-visible .vm-prog-play {
+  transform: scale(1.08);
+}
+
+.vm-prog-cap {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  background: rgba(36, 63, 58, 0.85);
-  backdrop-filter: blur(8px);
-  color: var(--vm-white);
-  padding: 4px 12px;
-  border-radius: var(--vm-radius-pill);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.vm-program-time-badge {
-  position: absolute;
-  bottom: 14px;
-  right: 14px;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
-  color: var(--vm-white);
-  padding: 4px 10px;
-  border-radius: var(--vm-radius-pill);
-  font-size: 12px;
+  z-index: 1;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  color: #fff;
   font-weight: 600;
   display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-/* Card Body */
-.vm-program-body {
-  padding: clamp(18px, 6%, 28px);
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
-
-.vm-program-card-title {
-  font-family: var(--vm-font-heading);
-  font-size: clamp(17.6px, 1.2vw + 12px, 20px);
-  font-weight: 700;
-  color: var(--vm-green-deep);
-  margin-bottom: 10px;
-  line-height: 1.3;
-}
-
-.vm-program-card-desc {
-  font-size: 14.72px;
-  color: var(--vm-text-muted);
-  line-height: 1.55;
-  margin-bottom: 20px;
-  flex-grow: 1;
-}
-
-/* Exercises Mini List */
-.vm-program-exercise-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 24px;
-  padding: 12px 14px;
-  background: var(--vm-white);
-  border-radius: var(--vm-radius-md);
-  border: 1px solid rgba(36, 63, 58, 0.08);
-}
-
-.vm-program-ex-item {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13.6px;
-  color: var(--vm-text-secondary);
+  align-items: center;
 }
 
-.vm-program-ex-title {
+.vm-prog-body {
+  padding: clamp(20px, 3vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vm-prog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--vm-muted);
+  font-size: 0.86rem;
+}
+
+.vm-prog-title {
+  font-family: var(--vm-font-heading);
+  font-weight: 600;
+  font-size: 1.45rem;
+  color: var(--vm-house);
+  margin: 0;
+}
+
+/* The product description: intro, who it is for, the weekly plan */
+.vm-prog-desc {
+  color: var(--vm-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.vm-prog-desc p {
+  margin: 0 0 10px;
+}
+
+.vm-prog-desc h3 {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--vm-green);
+  margin: 14px 0 6px;
+}
+
+.vm-prog-desc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--vm-ink);
+}
+
+.vm-prog-desc li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.vm-prog-desc li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.35em;
+  width: 11px;
+  height: 6px;
+  border-left: 2px solid var(--vm-green);
+  border-bottom: 2px solid var(--vm-green);
+  transform: rotate(-45deg);
+}
+
+/* Exercise list: the first is free, the rest are locked */
+.vm-prog-exercises {
+  border: 1px solid var(--vm-line);
+  border-radius: 16px;
+  padding: 12px 16px;
+  background: var(--vm-paper);
+}
+
+.vm-prog-exercises summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--vm-house);
+}
+
+.vm-prog-exercises ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.vm-prog-ex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vm-prog-ex-name {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  color: var(--vm-ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
 }
 
-.vm-program-ex-duration {
+.vm-prog-ex-name svg {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-  font-size: 12.48px;
-  color: var(--vm-text-muted);
+  color: var(--vm-green);
+}
+
+button.vm-prog-ex-name {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vm-prog-ex.is-locked .vm-prog-ex-name {
+  color: var(--vm-muted);
+}
+
+.vm-prog-ex.is-locked .vm-prog-ex-name svg {
+  color: var(--vm-blush-deep);
+}
+
+.vm-prog-ex-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vm-green);
+  background: var(--vm-green-mist);
+  border-radius: var(--vm-radius-pill);
+  padding: 2px 8px;
+}
+
+.vm-prog-ex-len {
+  color: var(--vm-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Packages and buying */
+.vm-prog-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vm-prog-tiers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.vm-prog-tier {
+  position: relative;
+  border: 1.5px solid var(--vm-line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: var(--vm-card);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vm-prog-tier input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vm-prog-tier b {
+  color: var(--vm-house);
+  font-size: 0.95rem;
+}
+
+.vm-prog-tier small {
+  color: var(--vm-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.vm-prog-tp {
+  font-family: var(--vm-font-heading);
+  font-weight: 600;
+  color: var(--vm-house);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vm-prog-tier:has(input:checked) {
+  border-color: var(--vm-green);
+  background: var(--vm-green-mist);
+}
+
+.vm-prog-tier:has(input:focus-visible) {
+  outline: 2px solid var(--vm-green);
+  outline-offset: 2px;
+}
+
+.vm-prog-tier:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vm-prog-buy-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vm-prog-price {
+  font-family: var(--vm-font-heading);
+  font-weight: 600;
+  font-size: 1.22rem;
+  color: var(--vm-house);
+  font-variant-numeric: tabular-nums;
+}
+
+.vm-prog-empty {
+  text-align: center;
+  color: var(--vm-muted);
+}
+
+@media (max-width: 900px) {
+  .vm-prog { grid-template-columns: 1fr; }
+  .vm-prog-vis { min-height: 220px; }
+}
+
+@media (max-width: 480px) {
+  .vm-prog-tiers { grid-template-columns: 1fr; }
 }
 
 /* Video Modal */
@@ -202,7 +397,6 @@
   aspect-ratio: 16 / 9;
   background: #000;
   border-radius: var(--vm-radius-md);
-  overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
 
@@ -222,4 +416,5 @@
   width: 100%;
   height: 100%;
   border: none;
+  border-radius: var(--vm-radius-md);
 }

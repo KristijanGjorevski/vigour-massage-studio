@@ -1,6 +1,7 @@
 {%- comment -%}
-  One service card. The card texts are passed in by the block (they are content, too long for a
-  locale file); the price and minutes are formatted here in the language of the page.
+  One service card. The texts come from the treatment in Shopify, already in the page's language
+  (escaped here: Darko types them in admin); the price and minutes are formatted here.
+  service_id is the treatment's handle: the booking form selects it from ?service=.
   Params: title, variant, desc, benefit, category, amount (MKD), minutes, icon, service_id, booking_link,
           badge, badge_style, media_style, video_label, pill_style (all optional)
 {%- endcomment -%}
@@ -23,10 +24,10 @@
   </div>
   <div class="vm-service-body">
     <div class="vm-service-top">
-      <h3 class="vm-service-name">{{ title }}</h3>
-      <span class="vm-service-variant-pill"{% if pill_style %} style="{{ pill_style }}"{% endif %}>{{ variant }}</span>
+      <h3 class="vm-service-name">{{ title | escape }}</h3>
+      <span class="vm-service-variant-pill"{% if pill_style %} style="{{ pill_style }}"{% endif %}>{{ variant | escape }}</span>
     </div>
-    <p class="vm-service-desc">{{ desc }}</p>
+    <p class="vm-service-desc">{{ desc | escape | newline_to_br }}</p>
     <div class="vm-service-meta-row">
       <div class="vm-service-meta-item">
         {% render 'vigour-icons', name: 'clock' %}
@@ -34,7 +35,7 @@
       </div>
       <div class="vm-service-meta-item">
         {% render 'vigour-icons', name: 'shield' %}
-        <span>{{ benefit }}</span>
+        <span>{{ benefit | escape }}</span>
       </div>
     </div>
     <div class="vm-service-footer">
@@ -45,7 +46,7 @@
       {% assign d_book = routes.root_url | append: '/pages/booking' | replace: '//', '/' %}
       <a href="{{ booking_link | default: d_book }}"
          class="vm-btn-primary vm-book-service-btn"
-         data-service-name="{{ service_id }}">
+         data-service-name="{{ service_id | escape }}">
         <span>{{ 'services.book' | t }}</span>
         {% render 'vigour-icons', name: 'chevron-right' %}
       </a>

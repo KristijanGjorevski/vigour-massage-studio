@@ -1,11 +1,25 @@
 {{ 'vigour-tokens.css' | asset_url | stylesheet_tag }}
 {{ 'programs-preview.css' | asset_url | stylesheet_tag }}
 
-<section class="vm-block-wrapper vm-programs-section" 
-         id="vigour-programs" 
+{%- comment -%}
+  Programs: the "programs" collection (edited in Shopify). The first exercise is the free preview; the others
+  are listed locked, without video IDs. Labels are here because locales/mk.json is at its 15 KB limit.
+  lbl: 0 weeks, 1 videos, 2 min a day, 3 preview, 4 exercises, 5 free, 6 locked, 7 choose, 8 buy, 9-12 levels.
+{%- endcomment -%}
+{%- liquid
+  if request.locale.iso_code == 'mk'
+    assign lbl = 'недели|видеа|мин дневно|Погледни преглед|Вежби во програмата|Бесплатно|Се отклучува по купувањето|Избери пакет|Купи програма|Почетно ниво|Средно ниво|Сите нивоа|После повреда' | split: '|'
+  else
+    assign lbl = 'weeks|videos|min a day|Watch the preview|Exercises in the program|Free|Unlocks after purchase|Choose a package|Buy the program|Beginner|Intermediate|All levels|After an injury' | split: '|'
+  endif
+  assign programs = collections['programs'].products
+-%}
+
+<section class="vm-block-wrapper vm-programs-section"
+         id="vigour-programs"
          data-block-id="{{ block.id }}">
   <div class="vm-container">
-    
+
     <div class="vm-programs-header">
       <div class="vm-eyebrow">
         {% render 'vigour-icons', name: 'play' %}
@@ -19,151 +33,113 @@
       </p>
     </div>
 
-    <div class="vm-programs-grid">
-      
-      <div class="vm-program-card">
-        <div class="vm-program-media vm-open-video-btn" data-video-id="dQw4w9WgXcQ">
-          <div class="vm-program-badge">Почетник</div>
-          <div class="vm-program-play-btn">
-            {% render 'vigour-icons', name: 'play' %}
-          </div>
-          <div class="vm-program-time-badge">
-            {% render 'vigour-icons', name: 'clock' %}
-            <span>3 видеа · ~8 мин</span>
-          </div>
-        </div>
-        <div class="vm-program-body">
-          <h3 class="vm-program-card-title">Врат и Рамена: Канцелариска Декомпресија</h3>
-          <p class="vm-program-card-desc">
-            Кратки и ефективни дневни вежби за ослободување на напнатоста во горниот трапез по неколку часа седење пред монитор.
-          </p>
+    <div class="vm-prog-list">
+      {%- for product in programs limit: block.settings.max_programs -%}
+        {%- liquid
+          # App-owned fields are read through the $app prefix (a bare "app" namespace is a public one)
+          assign mf = product.metafields['$app']
+          assign exercises = mf.exercises.value
+          assign intro = exercises | first
+          assign intro_video = intro.video_id.value
+          assign secs = intro.minutes.value | times: 60 | round
+          assign ss = secs | modulo: 60 | prepend: '0' | slice: -2, 2
+          assign intro_len = secs | divided_by: 60 | append: ':' | append: ss
+          assign tone = forloop.index0 | modulo: 4 | plus: 1
+          case mf.level.value
+            when 'beginner'
+              assign level = lbl[9]
+            when 'intermediate'
+              assign level = lbl[10]
+            when 'after_injury'
+              assign level = lbl[12]
+            when 'all'
+              assign level = lbl[11]
+            else
+              assign level = blank
+          endcase
+          assign note = mf.studio_note.value
+        -%}
+        <article class="vm-prog">
+          {%- if intro_video != blank -%}
+            <button type="button" class="vm-prog-vis vm-tone-{{ tone }} vm-open-video-btn" data-video-id="{{ intro_video | escape }}" aria-label="{{ lbl[3] }}: {{ product.title | escape }}">
+              <span class="vm-prog-play">{% render 'vigour-icons', name: 'play' %}</span>
+              <span class="vm-prog-cap"><span>{{ lbl[3] }}</span>{% if intro %}<span>{{ intro_len }}</span>{% endif %}</span>
+            </button>
+          {%- else -%}
+            <div class="vm-prog-vis vm-tone-{{ tone }}" aria-hidden="true"></div>
+          {%- endif -%}
 
-          <div class="vm-program-exercise-list">
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>1. Истегнување на трапез</span>
-              </span>
-              <span class="vm-program-ex-duration">2 мин</span>
+          <div class="vm-prog-body">
+            <div class="vm-prog-meta">
+              {%- if mf.weeks.value -%}<span>{{ mf.weeks.value }} {{ lbl[0] }}</span>{%- endif -%}
+              {%- if mf.videos.value -%}<span>{{ mf.videos.value }} {{ lbl[1] }}</span>{%- endif -%}
+              {%- if mf.daily_minutes.value -%}<span>{{ mf.daily_minutes.value }} {{ lbl[2] }}</span>{%- endif -%}
+              {%- if level != blank -%}<span>{{ level }}</span>{%- endif -%}
             </div>
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>2. Кругови со лопатки</span>
-              </span>
-              <span class="vm-program-ex-duration">3 мин</span>
-            </div>
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>3. Изометриски вратни вежби</span>
-              </span>
-              <span class="vm-program-ex-duration">2.5 мин</span>
-            </div>
+            <h3 class="vm-prog-title">{{ product.title | escape }}</h3>
+            <div class="vm-prog-desc">{{ product.description }}</div>
+
+            {%- if exercises.size > 0 -%}
+              <details class="vm-prog-exercises">
+                <summary>{{ lbl[4] }}</summary>
+                <ol>
+                  {%- for ex in exercises -%}
+                    {%- liquid
+                      assign secs = ex.minutes.value | times: 60 | round
+                      assign ss = secs | modulo: 60 | prepend: '0' | slice: -2, 2
+                      assign len = secs | divided_by: 60 | append: ':' | append: ss
+                    -%}
+                    <li class="vm-prog-ex {% if forloop.first %}is-free{% else %}is-locked{% endif %}">
+                      {%- if forloop.first and ex.video_id.value != blank -%}
+                        <button type="button" class="vm-prog-ex-name vm-open-video-btn" data-video-id="{{ ex.video_id.value | escape }}">
+                      {%- else -%}
+                        <span class="vm-prog-ex-name"{% unless forloop.first %} title="{{ lbl[6] }}"{% endunless %}>
+                      {%- endif -%}
+                      {%- if forloop.first %}{% render 'vigour-icons', name: 'play' %}{% else %}{% render 'vigour-icons', name: 'lock' %}{% endif -%}
+                      <span>{{ ex.title.value | escape }}</span>
+                      {%- if forloop.first and ex.video_id.value != blank %}</button>{% else %}</span>{% endif -%}
+                      {%- if forloop.first -%}<span class="vm-prog-ex-tag">{{ lbl[5] }}</span>{%- else -%}<span class="vm-visually-hidden">{{ lbl[6] }}</span>{%- endif -%}
+                      {%- if ex.minutes.value -%}<span class="vm-prog-ex-len">{{ len }}</span>{%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ol>
+              </details>
+            {%- endif -%}
+
+            {%- form 'product', product, class: 'vm-prog-buy' -%}
+              <fieldset class="vm-prog-tiers">
+                <legend class="vm-visually-hidden">{{ lbl[7] }}</legend>
+                {%- for variant in product.variants -%}
+                  {%- assign amount = variant.price | divided_by: 100 -%}
+                  <label class="vm-prog-tier">
+                    <input type="radio" name="id" value="{{ variant.id }}"
+                      {%- if variant.id == product.selected_or_first_available_variant.id %} checked{% endif -%}
+                      {%- unless variant.available %} disabled{% endunless %}>
+                    <b>{{ variant.title | escape }}</b>
+                    {%- if forloop.index > 1 and note != blank -%}<small>{{ note | escape }}</small>{%- endif -%}
+                    <span class="vm-prog-tp">{% render 'vigour-price', amount: amount %}</span>
+                  </label>
+                {%- endfor -%}
+              </fieldset>
+              <div class="vm-prog-buy-row">
+                {%- assign amount = product.selected_or_first_available_variant.price | divided_by: 100 -%}
+                <span class="vm-prog-price" aria-live="polite">{% render 'vigour-price', amount: amount %}</span>
+                <button type="submit" class="vm-btn-primary">{{ lbl[8] }}</button>
+              </div>
+            {%- endform -%}
           </div>
-
-          <button type="button" class="vm-btn-secondary vm-open-video-btn" data-video-id="dQw4w9WgXcQ">
-            {% render 'vigour-icons', name: 'play' %}
-            <span>{{ 'programs.play' | t }}</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="vm-program-card">
-        <div class="vm-program-media vm-open-video-btn" data-video-id="dQw4w9WgXcQ">
-          <div class="vm-program-badge" style="background: var(--vm-green-deep);">Среден</div>
-          <div class="vm-program-play-btn">
-            {% render 'vigour-icons', name: 'play' %}
-          </div>
-          <div class="vm-program-time-badge">
-            {% render 'vigour-icons', name: 'clock' %}
-            <span>3 видеа · ~10 мин</span>
-          </div>
-        </div>
-        <div class="vm-program-body">
-          <h3 class="vm-program-card-title">Долен Грб и Мобилност на Колкови</h3>
-          <p class="vm-program-card-desc">
-            Таргетирано ослободување на лумбалниот 'рбет, истегнување на пириформис (псевдо-ишијас) и активација на стабилизаторите на карлицата.
-          </p>
-
-          <div class="vm-program-exercise-list">
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>1. Мачка-Крава мобилизација</span>
-              </span>
-              <span class="vm-program-ex-duration">3 мин</span>
-            </div>
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>2. Пириформис истегнување</span>
-              </span>
-              <span class="vm-program-ex-duration">4 мин</span>
-            </div>
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>3. Глутеален мост за заштита</span>
-              </span>
-              <span class="vm-program-ex-duration">3 мин</span>
-            </div>
-          </div>
-
-          <button type="button" class="vm-btn-secondary vm-open-video-btn" data-video-id="dQw4w9WgXcQ">
-            {% render 'vigour-icons', name: 'play' %}
-            <span>{{ 'programs.play' | t }}</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="vm-program-card">
-        <div class="vm-program-media vm-open-video-btn" data-video-id="dQw4w9WgXcQ">
-          <div class="vm-program-badge">Сите нивоа</div>
-          <div class="vm-program-play-btn">
-            {% render 'vigour-icons', name: 'play' %}
-          </div>
-          <div class="vm-program-time-badge">
-            {% render 'vigour-icons', name: 'clock' %}
-            <span>2 видеа · ~6 мин</span>
-          </div>
-        </div>
-        <div class="vm-program-body">
-          <h3 class="vm-program-card-title">Пост-Масажна Нега и Регенерација</h3>
-          <p class="vm-program-card-desc">
-            Како правилно да го одржите ефектот по масажниот третман со лесни фасцијални позиции, дишење и соодветна хидратација.
-          </p>
-
-          <div class="vm-program-exercise-list">
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>1. Фасцијална декомпресија</span>
-              </span>
-              <span class="vm-program-ex-duration">3.5 мин</span>
-            </div>
-            <div class="vm-program-ex-item">
-              <span class="vm-program-ex-title">
-                {% render 'vigour-icons', name: 'play' %}
-                <span>2. Длабоко дијафрагмално дишење</span>
-              </span>
-              <span class="vm-program-ex-duration">2.5 мин</span>
-            </div>
-          </div>
-
-          <button type="button" class="vm-btn-secondary vm-open-video-btn" data-video-id="dQw4w9WgXcQ">
-            {% render 'vigour-icons', name: 'play' %}
-            <span>{{ 'programs.play' | t }}</span>
-          </button>
-        </div>
-      </div>
-
+        </article>
+      {%- else -%}
+        {%- if request.design_mode -%}
+          <p class="vm-prog-empty">No programs yet. Open the Vigour app once, or add products to the "programs" collection.</p>
+        {%- endif -%}
+      {%- endfor -%}
     </div>
 
     <div class="vm-video-modal" aria-hidden="true">
       <div class="vm-video-modal-content">
         <button type="button" class="vm-video-modal-close" aria-label="{{ 'common.close_video' | t | escape }}">✕</button>
-        <iframe class="vm-video-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <iframe class="vm-video-iframe" title="{{ lbl[3] }}" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
       </div>
     </div>
 
@@ -179,7 +155,8 @@
   "settings": [
     {"type": "text", "id": "eyebrow", "label": "Eyebrow"},
     {"type": "text", "id": "heading", "label": "Heading"},
-    {"type": "textarea", "id": "subheading", "label": "Subheading"}
+    {"type": "textarea", "id": "subheading", "label": "Subheading"},
+    {"type": "range", "id": "max_programs", "label": "Programs shown", "min": 1, "max": 8, "step": 1, "default": 8, "info": "From the Programs collection, in its sort order"}
   ]
 }
 {% endschema %}

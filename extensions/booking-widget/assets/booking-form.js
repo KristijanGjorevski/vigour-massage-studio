@@ -42,6 +42,9 @@
       // adds the shop server-side, so the client never sends (or can spoof) it.
       const apiBase = container.dataset.apiBase || "/apps/vigour";
       const t = readTexts(container); // price / minutes / retry from the page; the rest is loaded from assets/booking-texts-<lang>.json
+      // Treatment name and description in the page's language, by handle; the API's Macedonian text otherwise
+      const local = (s, i) => (t.names && s && s.key && t.names[s.key] && t.names[s.key][i]) || null;
+      const label = (s) => local(s, 0) || s.name;
       const textsReady = container.dataset.textsUrl
         ? fetch(container.dataset.textsUrl).then((res) => res.json()).then((extra) => Object.assign(t, extra)).catch(() => {})
         : Promise.resolve();
@@ -140,7 +143,8 @@
         const lowerTerm = term.toLowerCase();
         for (let i = 0; i < serviceSelect.options.length; i++) {
           const opt = serviceSelect.options[i];
-          if (opt.value === term || opt.text.toLowerCase().includes(lowerTerm)) {
+          // term: a treatment handle (services cards), the row id, or part of the name (older links)
+          if (opt.value === term || opt.dataset.key === term || opt.text.toLowerCase().includes(lowerTerm)) {
             serviceSelect.selectedIndex = i;
             updateServiceMeta();
             break;
@@ -168,11 +172,13 @@
           if (!data.services || data.services.length === 0) throw new Error("No services returned");
 
           servicesList = data.services;
+          // Names in the page's language when the page knows the treatment; texts are escaped (typed in Shopify admin)
+          const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
           serviceSelect.innerHTML = servicesList
             .map(
               (s, i) =>
-                `<option value="${s.id}" ${i === 0 ? "selected" : ""}>
-                  ${s.name} — ${formatPrice(s.price)} (${t.minutes.replace("[number]", s.duration)})
+                `<option value="${esc(s.id)}" data-key="${esc(s.key || "")}" ${i === 0 ? "selected" : ""}>
+                  ${esc(label(s))} — ${formatPrice(s.price)} (${t.minutes.replace("[number]", s.duration)})
                 </option>`
             )
             .join("");
@@ -191,8 +197,9 @@
         if (!serviceMeta || !serviceSelect) return;
         const selectedId = serviceSelect.value;
         const currentService = servicesList.find((s) => s.id === selectedId);
-        if (currentService && currentService.description) {
-          serviceMeta.textContent = currentService.description;
+        const description = currentService && (local(currentService, 1) || currentService.description);
+        if (description) {
+          serviceMeta.textContent = description;
         } else {
           serviceMeta.textContent = "";
         }
@@ -207,7 +214,7 @@
         const payment = form ? form.querySelector('input[name="paymentMethod"]:checked') : null;
 
         summaryService.textContent = currentService
-          ? `${currentService.name} — ${formatPrice(currentService.price)}`
+          ? `${label(currentService)} — ${formatPrice(currentService.price)}`
           : (t.summaryPickService || "");
         summaryDetails.textContent = date
           ? `${date}${time ? ` · ${time}` : ""}`

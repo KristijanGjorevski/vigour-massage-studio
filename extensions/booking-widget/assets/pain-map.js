@@ -5,17 +5,49 @@
 (function() {
   'use strict';
 
-  // The service the "Book for this area" button pre-selects. It is matched against the service names
-  // in the booking calendar, so it is not translated.
+  // The treatment the "Book for this area" button pre-selects, by its handle in Shopify
+  // (Content → Metaobjects → Vigour treatment). The booking form selects it from ?service=.
   const SERVICE_BY_ZONE = {
-    neck: 'Релакс масажа - Грб',
-    shoulders: 'Спортска масажа - Грб',
-    upper_back: 'Спортска масажа - Грб',
-    lower_back: 'Релакс масажа - Грб',
-    hips: 'Спортска масажа - Цело тело',
-    legs: 'Спортска масажа - Цело тело',
-    feet: 'Масажа на стапала'
+    neck: 'relax-back',
+    shoulders: 'sports-back',
+    upper_back: 'sports-back',
+    lower_back: 'relax-back',
+    hips: 'sports-full',
+    legs: 'sports-full',
+    feet: 'feet'
   };
+
+  // The treatments each zone recommends, by handle. The price and minutes shown are their
+  // lowest - highest values, read from Shopify (the block writes them into the page).
+  const SERVICES_FOR_PRICE = {
+    neck: ['relax-back', 'sports-back'],
+    shoulders: ['sports-back'],
+    upper_back: ['sports-back', 'relax-full'],
+    lower_back: ['relax-back', 'relax-full'],
+    hips: ['sports-full'],
+    legs: ['sports-full'],
+    feet: ['feet']
+  };
+
+  // { price: "800 - 1.000 ден.", duration: "45 мин" }, or null when none of the zone's treatments is in Shopify.
+  // t = { price, thousandsSeparator, minutes, services: { handle: [price, minutes] } }
+  function zonePrice(handles, t) {
+    const found = (handles || []).map(h => (t.services || {})[h]).filter(Boolean);
+    const range = (values, format) => {
+      const nums = values.filter(v => typeof v === 'number');
+      if (!nums.length) return '';
+      const lo = Math.min(...nums), hi = Math.max(...nums);
+      return lo === hi ? format(lo) : `${format(lo)} - ${format(hi)}`;
+    };
+    const amount = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, t.thousandsSeparator || '.');
+    const price = range(found.map(s => s[0]), amount);
+    const minutes = range(found.map(s => s[1]), String);
+    if (!price && !minutes) return null;
+    return {
+      price: price ? (t.price || '[amount]').replace('[amount]', price) : '',
+      duration: minutes ? (t.minutes || '[number]').replace('[number]', minutes) : ''
+    };
+  }
 
   function initPainMap() {
     const sections = document.querySelectorAll('.vm-painmap-section');
@@ -25,6 +57,10 @@
       let ZONES_DATA = {}; // zone texts for the page language, loaded from assets/pain-zones-<lang>.json
       const zonesUrl = container ? container.dataset.zonesUrl : null;
       const svgUrl = container ? container.dataset.svgUrl : null;
+      let PRICES = {};
+      try {
+        PRICES = JSON.parse(document.getElementById('vm-painmap-data-' + section.dataset.blockId).textContent);
+      } catch (e) { /* no data: the price badge and duration stay hidden */ }
 
       function setupSection() {
         const pills = section.querySelectorAll('.vm-zone-pill-btn');
@@ -85,8 +121,9 @@
         if (zoneCausesEl) zoneCausesEl.textContent = data.causes;
         if (recTitleEl) recTitleEl.textContent = data.treatmentTitle;
         if (recDescEl) recDescEl.textContent = data.treatmentDesc;
-        if (recDurationEl) recDurationEl.textContent = data.duration;
-        if (recPriceEl) recPriceEl.textContent = data.price;
+        const zp = zonePrice(SERVICES_FOR_PRICE[zoneKey], PRICES) || { price: '', duration: '' };
+        if (recDurationEl) { recDurationEl.textContent = zp.duration; recDurationEl.hidden = !zp.duration; }
+        if (recPriceEl) { recPriceEl.textContent = zp.price; recPriceEl.hidden = !zp.price; }
         if (exTitleEl) exTitleEl.textContent = data.exerciseTitle;
         if (exSubEl) exSubEl.textContent = data.exerciseSub;
         if (programTitleEl) programTitleEl.textContent = data.exerciseTitle;
@@ -138,7 +175,7 @@
                 const selectEl = bookingWidget.querySelector('select[name="serviceId"]');
                 if (selectEl) {
                   for (let i = 0; i < selectEl.options.length; i++) {
-                    if (selectEl.options[i].text.toLowerCase().includes(serviceName.toLowerCase())) {
+                    if (selectEl.options[i].dataset.key === serviceName) {
                       selectEl.selectedIndex = i;
                       selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                       break;

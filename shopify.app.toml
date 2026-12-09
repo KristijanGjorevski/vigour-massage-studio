@@ -7,7 +7,9 @@ embedded = true
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy"
+# read_locales + write_translations: seed the English texts of the default treatments and programs
+# write_publications: put the default program products and their collection on the Online Store
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations,write_publications"
 
 # Storefront → app: https://{shop}/apps/vigour/* is forwarded (signed) to {app}/proxy/*
 # Handled by app/routes/proxy.*.ts. Theme blocks call /apps/vigour/bookings etc.
@@ -16,29 +18,149 @@ url = "/proxy"
 prefix = "apps"
 subpath = "vigour"
 
-[product.metafields.app.demo_info]
-type = "single_line_text_field"
-name = "Demo Source Info"
-description = "Tracks products created by the Shopify app template for development"
+# Treatments shown on the storefront (services grid, booking form). Darko edits them in
+# Admin → Content → Metaobjects; English comes from Translate & Adapt (needs public_read).
+# The booking API mirrors these entries into the Service table, keyed by handle.
+[metaobjects.app.service]
+name = "Vigour treatment"
+description = "A massage treatment shown on the storefront and used for booking. Handle: Latin letters, e.g. relax-full; don't change it once booked."
+display_name_field = "title"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+capabilities.translatable = true
 
-  [product.metafields.app.demo_info.access]
-  admin = "merchant_read_write"
-
-[metaobjects.app.example]
-name = "Example"
-description = "An example metaobject definition created by this template"
-
-  [metaobjects.app.example.access]
-  admin = "merchant_read_write"
-
-[metaobjects.app.example.fields.title]
+[metaobjects.app.service.fields.title]
 name = "Title"
 type = "single_line_text_field"
 required = true
 
-[metaobjects.app.example.fields.description]
+[metaobjects.app.service.fields.variant]
+name = "Variant (e.g. back & neck)"
+type = "single_line_text_field"
+
+[metaobjects.app.service.fields.description]
 name = "Description"
 type = "multi_line_text_field"
+
+[metaobjects.app.service.fields.benefit]
+name = "Benefit line"
+type = "single_line_text_field"
+
+[metaobjects.app.service.fields.category]
+name = "Category (do not translate)"
+type = "single_line_text_field"
+validations.choices = ["relax", "sports", "special"]
+
+[metaobjects.app.service.fields.badge]
+name = "Badge (do not translate)"
+type = "single_line_text_field"
+validations.choices = ["popular", "intense", "premium"]
+
+[metaobjects.app.service.fields.minutes]
+name = "Minutes"
+type = "number_integer"
+required = true
+validations.min = 15
+validations.max = 240
+
+[metaobjects.app.service.fields.price]
+name = "Price (MKD)"
+type = "number_integer"
+required = true
+validations.min = 0
+
+[metaobjects.app.service.fields.video_id]
+name = "YouTube video ID"
+type = "single_line_text_field"
+
+[metaobjects.app.service.fields.position]
+name = "Order on the page"
+type = "number_integer"
+
+# One at-home exercise video, listed on a program product.
+[metaobjects.app.exercise]
+name = "Vigour exercise"
+display_name_field = "title"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+capabilities.translatable = true
+
+[metaobjects.app.exercise.fields.title]
+name = "Title"
+type = "single_line_text_field"
+required = true
+
+[metaobjects.app.exercise.fields.minutes]
+name = "Minutes"
+type = "number_decimal"
+
+[metaobjects.app.exercise.fields.video_id]
+name = "YouTube video ID"
+type = "single_line_text_field"
+
+# Program products: the exercise list and the level badge.
+[product.metafields.app.exercises]
+name = "Program exercises"
+type = "list.metaobject_reference<$app:exercise>"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.level]
+name = "Program level"
+type = "single_line_text_field"
+validations.choices = ["beginner", "intermediate", "all", "after_injury"]
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.weeks]
+name = "Program length (weeks)"
+type = "number_integer"
+validations.min = 1
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.videos]
+name = "Program videos (count)"
+type = "number_integer"
+validations.min = 1
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.daily_minutes]
+name = "Minutes a day"
+type = "number_integer"
+validations.min = 1
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+# Shown on the "online + studio" package, e.g. "+ 3 sports back massages". Translatable.
+[product.metafields.app.studio_note]
+name = "Studio package note"
+type = "single_line_text_field"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.features]
+name = "Package features"
+description = "The short lines with a check mark on the shop page"
+type = "list.single_line_text_field"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.savings]
+name = "Package savings (MKD)"
+description = "How much the package saves, shown under the price; empty for none"
+type = "number_integer"
+validations.min = 0
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[product.metafields.app.featured]
+name = "Highlighted package"
+description = "Shows the package as the most popular choice"
+type = "boolean"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
 
 [webhooks]
 api_version = "2026-10"

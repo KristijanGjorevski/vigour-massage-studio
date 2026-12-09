@@ -76,7 +76,7 @@
             {% assign d_book = routes.root_url | append: '/pages/booking' | replace: '//', '/' %}
             <a href="{{ block.settings.booking_link | default: d_book }}"
                class="vm-btn-primary vm-rec-book-btn"
-               data-service-name="Релакс масажа - Грб">
+               data-service-name="relax-back">
               <span>{{ 'pain_map.rec_button' | t }}</span>
               {% render 'vigour-icons', name: 'chevron-right' %}
             </a>
@@ -115,6 +115,20 @@
     </div>
   </div>
 </section>
+
+{%- comment -%} Price and minutes of each treatment, by handle, from Shopify (Content → Metaobjects → Vigour treatment) {%- endcomment -%}
+<script type="application/json" id="vm-painmap-data-{{ block.id }}">
+  {
+    "price": {{ 'common.price' | t: amount: '[amount]' | json }},
+    "thousandsSeparator": {{ 'common.thousands_separator' | t | json }},
+    "minutes": {{ 'common.minutes' | t: number: '[number]' | json }},
+    "services": {
+      {%- for s in metaobjects['$app:service'].values -%}
+        {{ s.system.handle | json }}: [{{ s.price.value | json }}, {{ s.minutes.value | json }}]{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    }
+  }
+</script>
 
 <script src="{{ 'pain-map.js' | asset_url }}" defer="defer"></script>
 
