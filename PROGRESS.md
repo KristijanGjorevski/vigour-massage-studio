@@ -341,10 +341,21 @@ To do:
   is at its size limit. New browser suite `programs.mjs` (36 checks, MK + EN, real add to cart).
 - [x] T11 Removed the old exercises route (`/apps/vigour/exercises`) and the Program/Exercise tables (migration
   `20261209120000_remove_programs_exercises`); programs and exercises live only in Shopify now.
-- [ ] **Full language check, last step:** go through every page in MK and EN (home, services, programs, booking, shop, contact,
-  cart, product, 404, password, emails) and list every text still in the wrong language. Known so far: reviews and packages cards
-  (package titles like "5× Спортска Масажа" are Macedonian in English), delivery method names (Стандардно, Експресна), filter
-  labels (Достапност, Цена), the "Your Privacy Choices" page.
+- [x] **Full language check** (2026-12-09): a scan of every storefront page in MK and EN (home, services, programs, shop,
+  booking, contact, cart, all products, search, 404, policies, a product page, the password page), visible and hidden text,
+  labels and page titles. Fixed:
+  - EN booking form: the chosen treatment's description and the summary line were the API's Macedonian; the page now
+    sends each treatment's name and description in its language.
+  - Shop page: the three Macedonian sample cards became real products (tag `vigour-package`, collection `packages`) with
+    English, created by the app like the programs; the block shows them with add to cart.
+  - "Buy it now" (Shopify's express checkout, no Macedonian) hidden on the product page (live theme, product template).
+  Decided: Shopify's own parts (cart, product page, search, checkout) show prices as "ден." in English too; the store has
+  one money format for all languages. Our own sections show "MKD" in English.
+  Still open:
+  - Reviews (home, programs) are typed into the block in Macedonian: make them editable in admin, with English.
+  - "Availability" / "Price" filter labels on MK pages: translate in the Search & Discovery app.
+  - Privacy policy is Shopify's English template; refund and terms policies don't exist yet (Darko, before launch).
+  - Password page text is English (goes away at launch). Emails and checkout were not scanned.
 - [x] Pain map prices: each zone's price and minutes (e.g. "800 - 1,000 MKD", "45 min") are the lowest–highest of its
   treatments in Shopify (`SERVICES_FOR_PRICE` in `pain-map.js`), so a price change in admin shows up there too; hidden when
   the zone's treatments are gone. The zone texts stay in `pain-zones-mk|en.json`. Which treatments a zone recommends is still
