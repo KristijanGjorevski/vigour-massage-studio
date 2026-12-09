@@ -14,6 +14,7 @@ import {
   parsePaymentMethod,
   priceBooking,
 } from "../services/bookingPayment.server";
+import { sendBookingConfirmation } from "../services/bookingEmails.server";
 import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
 import { getOpeningHours } from "../services/openingHours.server";
 import { requireProxyContext } from "../services/proxy.server";
@@ -122,6 +123,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     // Older cached copies of the form don't send a payment choice: treat that as paying in the studio
     const paymentMethod = body?.paymentMethod == null ? "cash" : parsePaymentMethod(body.paymentMethod);
     const promoCode = normalizePromoCode(body?.promoCode);
+    // Language of the page the booking was made on, for the e-mails to the client
+    const locale = body?.locale === "en" ? "en" : "mk";
 
     if (typeof serviceId !== "string" || !serviceId || !customerName || !customerEmail || !date || !timeSlot) {
       return fail("Missing", 400);
@@ -203,6 +206,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           promoCode: usesFirstVisitCode ? FIRST_VISIT_CODE : null,
           listPrice: price.listPrice,
           totalPrice: price.total,
+          locale,
         },
         include: { service: true },
       });
@@ -230,6 +234,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (googleEventId) {
       await prisma.appointment.update({ where: { id: appointment.id }, data: { googleEventId } });
     }
+
+    // Confirmation e-mail to the client (in the background: the booking stands either way)
+    void sendBookingConfirmation(admin, { ...appointment, service })
+      .then((r) => {
+        if (!r.sent && r.reason !== "not_configured") console.warn("Booking confirmation e-mail not sent:", r);
+      })
+      .catch((err) => console.error("Booking confirmation e-mail failed:", err));
 
     return json(
       {

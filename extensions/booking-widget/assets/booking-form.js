@@ -362,6 +362,7 @@
             timeSlot: selectedSlotInput.value,
             paymentMethod: paymentMethodInput ? paymentMethodInput.value : 'cash',
             promoCode: promoCodeInput ? promoCodeInput.value.trim().toUpperCase() : '',
+            locale: container.dataset.locale || '', // the language of the e-mails to the client
           };
 
           try {
