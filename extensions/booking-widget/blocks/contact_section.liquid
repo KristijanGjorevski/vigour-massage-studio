@@ -23,43 +23,55 @@
       
       <div class="vm-contact-info-col">
         
-        <div class="vm-viber-card">
-          <div class="vm-viber-top">
-            <div class="vm-viber-icon-wrap">
+        {%- liquid
+          # Phone, Viber, Instagram, address and map from the app's Контакт page (app-data metafield). Empty = hidden.
+          assign c = app.metafields.vigour.contact.value
+          assign viber_display = c.viber | default: c.phone
+        -%}
+        {%- if c.viber_number != blank -%}
+          <div class="vm-viber-card">
+            <div class="vm-viber-top">
+              <div class="vm-viber-icon-wrap">
+                {% render 'vigour-icons', name: 'viber' %}
+              </div>
+              <div>
+                <div class="vm-viber-title">{{ 'contact.viber_title' | t }}</div>
+                <div class="vm-viber-sub">{{ 'contact.viber_sub' | t }}</div>
+              </div>
+            </div>
+            <a href="viber://chat?number={{ c.viber_number }}" class="vm-viber-btn">
               {% render 'vigour-icons', name: 'viber' %}
-            </div>
-            <div>
-              <div class="vm-viber-title">{{ 'contact.viber_title' | t }}</div>
-              <div class="vm-viber-sub">{{ 'contact.viber_sub' | t }}</div>
-            </div>
+              <span>{{ 'contact.viber_button' | t: number: viber_display }}</span>
+            </a>
           </div>
-          <a href="viber://chat?number=38975304171" class="vm-viber-btn">
-            {% render 'vigour-icons', name: 'viber' %}
-            <span>{{ 'contact.viber_button' | t }}</span>
-          </a>
-        </div>
+        {%- endif -%}
 
-        <div class="vm-channels-grid">
-          <a href="tel:+38975304171" class="vm-channel-box">
-            <div class="vm-channel-icon-title">
-              <div class="vm-channel-icon">
-                {% render 'vigour-icons', name: 'phone' %}
-              </div>
-              <span class="vm-channel-name">{{ 'contact.phone_label' | t }}</span>
-            </div>
-            <span class="vm-channel-val">+389 75 304 171</span>
-          </a>
-
-          <a href="https://instagram.com/vigour.massagestudio" target="_blank" rel="noopener noreferrer" class="vm-channel-box">
-            <div class="vm-channel-icon-title">
-              <div class="vm-channel-icon">
-                {% render 'vigour-icons', name: 'instagram' %}
-              </div>
-              <span class="vm-channel-name">{{ 'contact.instagram_label' | t }}</span>
-            </div>
-            <span class="vm-channel-val">@vigour.massagestudio</span>
-          </a>
-        </div>
+        {%- if c.phone_link != blank or c.instagram_url != blank -%}
+          <div class="vm-channels-grid">
+            {%- if c.phone_link != blank -%}
+              <a href="tel:{{ c.phone_link }}" class="vm-channel-box">
+                <div class="vm-channel-icon-title">
+                  <div class="vm-channel-icon">
+                    {% render 'vigour-icons', name: 'phone' %}
+                  </div>
+                  <span class="vm-channel-name">{{ 'contact.phone_label' | t }}</span>
+                </div>
+                <span class="vm-channel-val">{{ c.phone | escape }}</span>
+              </a>
+            {%- endif -%}
+            {%- if c.instagram_url != blank -%}
+              <a href="{{ c.instagram_url }}" target="_blank" rel="noopener noreferrer" class="vm-channel-box">
+                <div class="vm-channel-icon-title">
+                  <div class="vm-channel-icon">
+                    {% render 'vigour-icons', name: 'instagram' %}
+                  </div>
+                  <span class="vm-channel-name">{{ 'contact.instagram_label' | t }}</span>
+                </div>
+                <span class="vm-channel-val">@{{ c.instagram | escape }}</span>
+              </a>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
 
         {%- comment -%} Hours from the app's Работно време page (app-data metafield); days[0] = Sunday. Same-hours days share a line. {%- endcomment -%}
         {%- liquid
@@ -120,26 +132,40 @@
 
       </div>
 
-      <div class="vm-contact-map-col">
-        <div class="vm-map-wrapper">
-          <iframe 
-            src="{{ block.settings.map_embed_url | default: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d47458.74917539669!2d21.385564883908867!3d41.996466795088285!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x135415a58c9fca51%3A0x60c7c32f7a42220!2sSkopje%2C%20North%20Macedonia!5e0!3m2!1sen!2smk!4v1700000000000!5m2!1sen!2smk' }}" 
-            allowfullscreen="" 
-            loading="lazy" 
-            referrerpolicy="no-referrer-when-downgrade"
-            title="{{ 'contact.map_title' | t | escape }}">
-          </iframe>
-        </div>
-        <div class="vm-map-meta">
-          <div class="vm-map-address">
-            {% render 'vigour-icons', name: 'map-pin' %}
-            <span>{% render 'vigour-text', value: block.settings.address, key: 'contact.address' %}</span>
+      {%- liquid
+        assign address = c.address_mk
+        if request.locale.iso_code == 'en' and c.address_en != blank
+          assign address = c.address_en
+        endif
+      -%}
+      {%- if c.map_embed_url != blank or address != blank -%}
+        <div class="vm-contact-map-col">
+          {%- if c.map_embed_url != blank -%}
+            <div class="vm-map-wrapper">
+              <iframe
+                src="{{ c.map_embed_url }}"
+                allowfullscreen=""
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                title="{{ 'contact.map_title' | t | escape }}">
+              </iframe>
+            </div>
+          {%- endif -%}
+          <div class="vm-map-meta">
+            {%- if address != blank -%}
+              <div class="vm-map-address">
+                {% render 'vigour-icons', name: 'map-pin' %}
+                <span>{{ address | escape }}</span>
+              </div>
+            {%- endif -%}
+            {%- if c.map_url != blank -%}
+              <a href="{{ c.map_url }}" target="_blank" rel="noopener noreferrer" class="vm-map-directions-btn">
+                {{ 'contact.directions' | t }}
+              </a>
+            {%- endif -%}
           </div>
-          <a href="https://maps.google.com/?q=Skopje+Macedonia" target="_blank" rel="noopener noreferrer" class="vm-map-directions-btn">
-            {{ 'contact.directions' | t }}
-          </a>
         </div>
-      </div>
+      {%- endif -%}
 
     </div>
 
@@ -192,8 +218,7 @@
     {"type": "text", "id": "eyebrow", "label": "Eyebrow"},
     {"type": "text", "id": "heading", "label": "Heading"},
     {"type": "textarea", "id": "subheading", "label": "Subheading"},
-    {"type": "text", "id": "address", "label": "Address"},
-    {"type": "textarea", "id": "map_embed_url", "label": "Google Maps Embed URL"}
+    {"type": "paragraph", "content": "Phone, Viber, Instagram, address and map are set in the Vigour app: Контакт."}
   ]
 }
 {% endschema %}

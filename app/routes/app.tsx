@@ -23,6 +23,7 @@ export default function App() {
           Home
         </s-link>
         <s-link href="/app/hours">Работно време</s-link>
+        <s-link href="/app/contact">Контакт</s-link>
       </s-app-nav>
       <Outlet />
     </AppProvider>

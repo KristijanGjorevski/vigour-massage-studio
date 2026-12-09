@@ -2,8 +2,8 @@
 {{ 'vigour-footer.css' | asset_url | stylesheet_tag }}
 
 {%- liquid
-  assign instagram_link = block.settings.instagram_link | default: 'https://www.instagram.com/vigour.massagestudio/'
-  assign phone = block.settings.phone | default: '+38975304171'
+  # Phone and Instagram from the app's Контакт page (app-data metafield). Empty = hidden.
+  assign c = app.metafields.vigour.contact.value
   assign current_year = 'now' | date: '%Y'
   assign pages = routes.root_url | append: '/pages/' | replace: '//', '/'
 -%}
@@ -45,8 +45,12 @@
       <div class="vm-footer-col">
         <h2 class="vm-footer-col-title">{{ 'footer.contact_title' | t }}</h2>
         <ul class="vm-footer-links-list">
-          <li><a href="tel:{{ phone }}">{{ block.settings.phone_display | default: '+389 75 304 171' }}</a></li>
-          <li><a href="{{ instagram_link }}" target="_blank" rel="noopener">{{ block.settings.instagram_handle | default: '@vigour.massagestudio' }}</a></li>
+          {%- if c.phone_link != blank -%}
+            <li><a href="tel:{{ c.phone_link }}">{{ c.phone | escape }}</a></li>
+          {%- endif -%}
+          {%- if c.instagram_url != blank -%}
+            <li><a href="{{ c.instagram_url }}" target="_blank" rel="noopener">@{{ c.instagram | escape }}</a></li>
+          {%- endif -%}
           <li><span>{% render 'vigour-text', value: block.settings.city, key: 'footer.city' %}</span></li>
         </ul>
       </div>
@@ -61,7 +65,10 @@
           {{ 'footer.copyright' | t: year: current_year }}
         {%- endif -%}
       </span>
-      <span>{{ 'footer.payment_note' | t }} · <a href="{{ instagram_link }}" target="_blank" rel="noopener">Instagram</a></span>
+      <span>
+        {{- 'footer.payment_note' | t -}}
+        {%- if c.instagram_url != blank %} · <a href="{{ c.instagram_url }}" target="_blank" rel="noopener">Instagram</a>{% endif -%}
+      </span>
     </div>
 
   </div>
@@ -73,10 +80,7 @@
   "target": "section",
   "settings": [
     {"type": "textarea", "id": "tagline", "label": "Tagline"},
-    {"type": "text", "id": "phone_display", "label": "Phone display"},
-    {"type": "text", "id": "phone", "label": "Phone link", "info": "International format, e.g. +38975304171"},
-    {"type": "text", "id": "instagram_handle", "label": "Instagram handle"},
-    {"type": "text", "id": "instagram_link", "label": "Instagram link"},
+    {"type": "paragraph", "content": "Phone and Instagram are set in the Vigour app: Контакт."},
     {"type": "text", "id": "city", "label": "City"},
     {"type": "text", "id": "copyright", "label": "Copyright text", "info": "Empty = © current year Vigour Massage Studio · Est. 2025"}
   ]
