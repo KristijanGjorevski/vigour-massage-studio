@@ -76,14 +76,12 @@ model Appointment {
   @@index([startTime])
 }
 
-model GoogleAuth {
-  id           String   @id @default(uuid())
-  shop         String   @unique
-  accessToken  String
-  refreshToken String
-  tokenExpiry  DateTime
-  calendarId   String   @default("primary")
-  createdAt    DateTime @default(now())
+/// The Google Calendar a shop's bookings go to. The app reaches it as a Google service account
+/// (one robot account for the whole app); the studio shares its calendar with that account.
+model CalendarLink {
+  shop         String   @id
+  calendarId   String
+  calendarName String?
   updatedAt    DateTime @updatedAt
 }
 

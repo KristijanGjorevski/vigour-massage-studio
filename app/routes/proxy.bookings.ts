@@ -17,6 +17,7 @@ import {
 import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
 import { getOpeningHours } from "../services/openingHours.server";
 import { requireProxyContext } from "../services/proxy.server";
+import { getContact } from "../services/studioContact.server";
 import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
 import {
   addDays,
@@ -194,6 +195,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     }
 
     // Google Calendar sync (best effort — booking stands even if this fails)
+    const contact = await getContact(admin).catch(() => null);
     const googleEventId = await createGoogleCalendarEvent(shop, {
       customerName: appointment.customerName,
       customerEmail: appointment.customerEmail,
@@ -205,6 +207,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       paymentMethod,
       promoCode: appointment.promoCode,
       totalPrice: price.total,
+      location: contact?.address_mk,
     });
     if (googleEventId) {
       await prisma.appointment.update({ where: { id: appointment.id }, data: { googleEventId } });

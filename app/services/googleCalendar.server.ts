@@ -1,164 +1,145 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+/**
+ * Google Calendar through a Google service account: one robot account for the whole app, whose key is
+ * in GOOGLE_SERVICE_ACCOUNT_FILE (a path, for development) or GOOGLE_SERVICE_ACCOUNT_JSON (the key's
+ * JSON, plain or base64, for hosting). A studio shares its calendar with the robot's e-mail ("Make
+ * changes to events") and enters the calendar ID on the app's "Календар" page (table CalendarLink).
+ * No sign-in, nothing to renew, and it works the same in development and live.
+ */
+import fs from "node:fs";
 import prisma from "../db.server";
 
-// Dynamic import or require for googleapis so it runs cleanly across build & runtime environments
-let googleModule: any = null;
+// Dynamic import so a missing googleapis package can't break the app's start
+let googleModule: typeof import("googleapis") | null = null;
+
+/** HTTP status of a failed Google API call (gaxios puts it in `code` or `response.status`). */
+function googleErrorStatus(err: unknown): number | undefined {
+  const e = err as { code?: number | string; response?: { status?: number } } | null;
+  const code = Number(e?.code ?? e?.response?.status);
+  return Number.isFinite(code) ? code : undefined;
+}
+
 async function getGoogleApi() {
   if (!googleModule) {
     try {
       googleModule = await import("googleapis");
     } catch (e) {
-      console.warn("googleapis package is still being installed or unavailable", e);
+      console.warn("googleapis package is unavailable", e);
     }
   }
   return googleModule?.google || null;
 }
 
-const SCOPES = [
-  "https://www.googleapis.com/auth/calendar.events",
-  "https://www.googleapis.com/auth/calendar.readonly",
-];
+// Full calendar scope: adding a shared calendar to the robot's list (to read its access level) needs it.
+// The robot still sees only the calendars a studio shared with it.
+const SCOPES = ["https://www.googleapis.com/auth/calendar"];
+
+interface ServiceAccountKey {
+  client_email: string;
+  private_key: string;
+}
+
+let keyCache: { source: string; key: ServiceAccountKey | null } | null = null;
+
+/** The robot account's key from the environment, or null when it is not set up or not valid. */
+export function getServiceAccountKey(): ServiceAccountKey | null {
+  const file = process.env.GOOGLE_SERVICE_ACCOUNT_FILE?.trim();
+  const inline = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
+  const source = file ? `file:${file}` : inline ? `json:${inline.length}` : "";
+  if (keyCache && keyCache.source === source) return keyCache.key;
+  let key: ServiceAccountKey | null = null;
+  try {
+    const raw = file
+      ? fs.readFileSync(file, "utf8")
+      : inline
+        ? inline.startsWith("{")
+          ? inline
+          : Buffer.from(inline, "base64").toString("utf8")
+        : "";
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.client_email === "string" && typeof parsed.private_key === "string") {
+        key = { client_email: parsed.client_email, private_key: parsed.private_key };
+      }
+    }
+  } catch (err) {
+    console.error("Google service account key could not be read:", err instanceof Error ? err.message : String(err));
+  }
+  keyCache = { source, key };
+  return key;
+}
+
+/** The e-mail a studio shares its calendar with, or null when the robot account is not set up. */
+export function getServiceAccountEmail(): string | null {
+  return getServiceAccountKey()?.client_email ?? null;
+}
+
+async function getCalendarApi() {
+  const key = getServiceAccountKey();
+  const google = await getGoogleApi();
+  if (!key || !google) return null;
+  const auth = new google.auth.JWT({ email: key.client_email, key: key.private_key, scopes: SCOPES });
+  return google.calendar({ version: "v3", auth });
+}
+
+/** The calendar this shop's bookings go to, or null when none is set. */
+export async function getCalendarLink(shop: string) {
+  return prisma.calendarLink.findUnique({ where: { shop } });
+}
+
+export type CalendarCheck =
+  | { ok: true; calendarId: string; name: string }
+  | { ok: false; reason: "not_configured" | "not_found" | "read_only" | "api_disabled" | "error"; detail?: string };
 
 /**
- * Google OAuth client. Requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
- * Redirect URI defaults to {SHOPIFY_APP_URL}/api/google-callback and must be
- * registered exactly in Google Cloud Console (set GOOGLE_REDIRECT_URI to pin it).
+ * Checks that the robot can add events to the calendar and, when it can, saves it for the shop.
+ * Adding the calendar to the robot's own calendar list is how its access level is read; it changes
+ * nothing for the studio.
  */
-export async function getOAuth2Client() {
-  const google = await getGoogleApi();
-  if (!google) return null;
-
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const appUrl = (process.env.SHOPIFY_APP_URL || "").replace(/\/$/, "");
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || (appUrl && `${appUrl}/api/google-callback`);
-  if (!clientId || !clientSecret || !redirectUri) return null;
-
-  return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
-}
-
-// ---- Signed OAuth state ---------------------------------------------------
-// The state round-trips through Google. Signing it (HMAC with the app secret)
-// means only our authenticated admin action can start a connection for a shop.
-
-const STATE_TTL_MS = 10 * 60 * 1000;
-
-function stateSecret(): string {
-  const secret = process.env.SHOPIFY_API_SECRET;
-  if (!secret) throw new Error("SHOPIFY_API_SECRET is not set");
-  return secret;
-}
-
-function sign(payload: string): string {
-  return createHmac("sha256", stateSecret()).update(payload).digest("base64url");
-}
-
-export function createOAuthState(shop: string): string {
-  const payload = Buffer.from(
-    JSON.stringify({ shop, exp: Date.now() + STATE_TTL_MS, n: randomBytes(8).toString("hex") }),
-  ).toString("base64url");
-  return `${payload}.${sign(payload)}`;
-}
-
-/** Returns the shop if the state is authentic and unexpired, else null. */
-export function verifyOAuthState(state: string | null): string | null {
-  if (!state) return null;
-  const [payload, sig] = state.split(".");
-  if (!payload || !sig) return null;
-  const expected = Buffer.from(sign(payload));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+export async function connectCalendar(shop: string, calendarIdInput: string): Promise<CalendarCheck> {
+  const calendarId = calendarIdInput.trim();
+  const calendar = await getCalendarApi();
+  if (!calendar) return { ok: false, reason: "not_configured" };
   try {
-    const { shop, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
-    if (typeof shop !== "string" || typeof exp !== "number" || exp < Date.now()) return null;
-    return shop;
-  } catch {
-    return null;
-  }
-}
-
-export async function getAuthUrl(shop: string) {
-  const oauth2Client = await getOAuth2Client();
-  if (!oauth2Client) return null;
-
-  return oauth2Client.generateAuthUrl({
-    access_type: "offline",
-    prompt: "consent",
-    scope: SCOPES,
-    state: createOAuthState(shop),
-  });
-}
-
-export async function handleOAuthCallback(code: string, shop: string) {
-  const oauth2Client = await getOAuth2Client();
-  if (!oauth2Client) throw new Error("Google OAuth client unavailable");
-
-  const { tokens } = await oauth2Client.getToken(code);
-  if (!tokens.access_token || !tokens.refresh_token) {
-    throw new Error("Missing tokens in Google OAuth response");
-  }
-
-  const expiry = tokens.expiry_date ? new Date(tokens.expiry_date) : new Date(Date.now() + 3600 * 1000);
-
-  return await prisma.googleAuth.upsert({
-    where: { shop },
-    update: {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      tokenExpiry: expiry,
-      updatedAt: new Date(),
-    },
-    create: {
-      shop,
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      tokenExpiry: expiry,
-    },
-  });
-}
-
-export async function getAuthenticatedCalendar(shop: string) {
-  const authRecord = await prisma.googleAuth.findUnique({
-    where: { shop },
-  });
-
-  if (!authRecord) return null;
-
-  const oauth2Client = await getOAuth2Client();
-  if (!oauth2Client) return null;
-
-  oauth2Client.setCredentials({
-    access_token: authRecord.accessToken,
-    refresh_token: authRecord.refreshToken,
-  });
-
-  // Token refresh handling
-  if (authRecord.tokenExpiry.getTime() <= Date.now()) {
+    let entry;
     try {
-      const refreshed = await oauth2Client.refreshAccessToken();
-      const newTokens = refreshed.credentials;
-      if (newTokens.access_token) {
-        await prisma.googleAuth.update({
-          where: { shop },
-          data: {
-            accessToken: newTokens.access_token,
-            tokenExpiry: newTokens.expiry_date ? new Date(newTokens.expiry_date) : new Date(Date.now() + 3600 * 1000),
-          },
-        });
-      }
+      entry = (await calendar.calendarList.get({ calendarId })).data;
     } catch (err) {
-      console.error("Failed to refresh Google access token for shop:", shop, err);
-      return null;
+      if (googleErrorStatus(err) !== 404) throw err;
+      entry = (await calendar.calendarList.insert({ requestBody: { id: calendarId } })).data;
     }
+    if (entry.accessRole !== "writer" && entry.accessRole !== "owner") {
+      return { ok: false, reason: "read_only", detail: String(entry.accessRole) };
+    }
+    const name = entry.summaryOverride || entry.summary || calendarId;
+    await prisma.calendarLink.upsert({
+      where: { shop },
+      update: { calendarId, calendarName: name },
+      create: { shop, calendarId, calendarName: name },
+    });
+    return { ok: true, calendarId, name };
+  } catch (err) {
+    const status = googleErrorStatus(err);
+    const text = String((err as { message?: string } | null)?.message ?? err);
+    if (status === 403 && /has not been used|is disabled|accessNotConfigured/i.test(text)) {
+      return { ok: false, reason: "api_disabled" };
+    }
+    if (status === 404 || status === 400 || status === 403) return { ok: false, reason: "not_found" };
+    console.error("Google Calendar connect failed:", text);
+    return { ok: false, reason: "error", detail: text.slice(0, 200) };
   }
-
-  const google = await getGoogleApi();
-  return google.calendar({ version: "v3", auth: oauth2Client });
 }
 
-async function getCalendarId(shop: string): Promise<string> {
-  const rec = await prisma.googleAuth.findUnique({ where: { shop }, select: { calendarId: true } });
-  return rec?.calendarId || "primary";
+/** Stops sending bookings to Google Calendar for this shop. */
+export async function disconnectCalendar(shop: string) {
+  await prisma.calendarLink.deleteMany({ where: { shop } });
+}
+
+/** The calendar API and this shop's calendar ID, or null when either is missing. */
+async function getShopCalendar(shop: string) {
+  const link = await getCalendarLink(shop);
+  if (!link) return null;
+  const calendar = await getCalendarApi();
+  return calendar ? { calendar, calendarId: link.calendarId } : null;
 }
 
 /**
@@ -172,10 +153,9 @@ export async function getBusyIntervals(
   timeMax: Date,
 ): Promise<{ start: Date; end: Date }[]> {
   try {
-    const calendar = await getAuthenticatedCalendar(shop);
-    if (!calendar) return [];
-
-    const calendarId = await getCalendarId(shop);
+    const target = await getShopCalendar(shop);
+    if (!target) return [];
+    const { calendar, calendarId } = target;
     const response = await calendar.freebusy.query({
       requestBody: {
         timeMin: timeMin.toISOString(),
@@ -225,16 +205,18 @@ export async function createGoogleCalendarEvent(
     paymentMethod?: string | null;
     promoCode?: string | null;
     totalPrice?: number | null;
+    /** The studio address from the "Контакт" page; empty leaves the event without a location */
+    location?: string | null;
   }
 ): Promise<string | null> {
   try {
-    const calendar = await getAuthenticatedCalendar(shop);
-    if (!calendar) return null;
+    const target = await getShopCalendar(shop);
+    if (!target) return null;
 
     const event = {
       summary: `Масажа: ${appointment.customerName} (${appointment.serviceName})`,
       description: `Клиент: ${appointment.customerName}\nТел: ${appointment.customerPhone || "Не е наведен"}\nЕ-пошта: ${appointment.customerEmail}\nУслуга: ${appointment.serviceName}\n${paymentLine(appointment)}\nНапомена: ${appointment.notes || "Нема"}\n\nVigour Massage Studio - Автоматска онлајн резервација`,
-      location: "Vigour Massage Studio, Скопје",
+      location: appointment.location?.trim() || undefined,
       start: {
         dateTime: appointment.startTime.toISOString(),
         timeZone: "Europe/Skopje",
@@ -246,8 +228,8 @@ export async function createGoogleCalendarEvent(
       colorId: "2", // Sage/Green color in Google Calendar
     };
 
-    const res = await calendar.events.insert({
-      calendarId: await getCalendarId(shop),
+    const res = await target.calendar.events.insert({
+      calendarId: target.calendarId,
       requestBody: event,
     });
 
@@ -255,5 +237,23 @@ export async function createGoogleCalendarEvent(
   } catch (err) {
     console.error("Error creating Google Calendar event:", err);
     return null;
+  }
+}
+
+/**
+ * Removes a booking's event from the shop's calendar, so a cancelled time is free again.
+ * True when the event is gone (also when someone already deleted it in Google Calendar).
+ */
+export async function deleteGoogleCalendarEvent(shop: string, eventId: string): Promise<boolean> {
+  try {
+    const target = await getShopCalendar(shop);
+    if (!target) return false;
+    await target.calendar.events.delete({ calendarId: target.calendarId, eventId });
+    return true;
+  } catch (err) {
+    const status = googleErrorStatus(err);
+    if (status === 404 || status === 410) return true;
+    console.error("Error deleting Google Calendar event:", err);
+    return false;
   }
 }
