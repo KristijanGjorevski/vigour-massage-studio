@@ -394,6 +394,15 @@ new clients.
   rebuilt with Polaris components (its CSS module was not applied in admin): Macedonian dates and prices formatted on the
   server, coming bookings first, a confirm dialog for cancel and delete. The Google Calendar and theme-block tabs are gone
   (the "Календар" page replaces the first; the second was out of date).
+- [x] **E-mails to the client** (2026-12-09). A confirmation right after booking (treatment, date, time, payment, amount,
+  address, Google Maps button, phone/Viber to change), and a notice when the studio cancels: the dashboard's cancel dialog
+  has "Испрати е-пошта до клиентот" (on by default) and an optional reason the client sees, plus a "book a new time"
+  button. Each e-mail is in the language of the page the booking was made on (new `Appointment.locale`; English treatment
+  names from Translate & Adapt); the studio name, site address and contact come from Shopify. Sending
+  (`app/services/mailer.server.ts`, nodemailer) is off unless `.env` sets it: `MAIL_TEST_INBOX=1` = Ethereal fake inbox
+  (dev; preview links in the log and `<temp>/vigour-mail-previews.log`), or `SMTP_HOST/PORT/USER/PASS` + `MAIL_FROM` for a
+  real mailbox; `MAIL_ONLY_TO` limits real sending while testing. Planned sender: a studio Gmail Darko owns, with an app
+  password (smtp.gmail.com, 465). The e-mails sign with the Shopify store name (now "Vigour").
 - [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
   e-mail, Google Calendar, card payment merchant account, Google Business Profile.
 
@@ -408,8 +417,7 @@ new clients.
 - Seed data duplicated in `proxy.bookings.ts` and `app._index.tsx` → move to one shared module.
 
 ### C. Later / ideas
-- Customer e-mails: booking confirmation and cancellation notice (next), reminder the day before (needs a timed job, after
-  hosting). Sender: a studio Gmail owned by Darko, through an app password; tested first with a fake inbox (Ethereal).
+- Reminder e-mail the day before a booking (needs a timed job, so after hosting is chosen).
 - Admin UI to edit/delete services, working hours, days off, and pain-map zones (PainZone table exists but nothing seeds/edits it).
 - Rate limiting on booking POST (proxy is signed, but a bot on the storefront can still spam).
 - Escape user input in the booking receipt `innerHTML` (`booking-form.js`).
