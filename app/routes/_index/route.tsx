@@ -21,36 +21,23 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>A short heading about [your app]</h1>
+        <h1 className={styles.heading}>Vigour Massage Studio</h1>
         <p className={styles.text}>
-          A tagline about [your app] that describes your value proposition.
+          Апликацијата за резервации, Google Calendar и содржината на сајтот. Отворете ја од Shopify admin или
+          најавете се со доменот на продавницата.
         </p>
         {showForm && (
           <Form className={styles.form} method="post" action="/auth/login">
             <label className={styles.label}>
-              <span>Shop domain</span>
+              <span>Домен на продавницата</span>
               <input className={styles.input} type="text" name="shop" />
-              <span>e.g: my-shop-domain.myshopify.com</span>
+              <span>на пр. your-store.myshopify.com</span>
             </label>
             <button className={styles.button} type="submit">
-              Log in
+              Најава
             </button>
           </Form>
         )}
-        <ul className={styles.list}>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
-          </li>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
-          </li>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
-          </li>
-        </ul>
       </div>
     </div>
   );

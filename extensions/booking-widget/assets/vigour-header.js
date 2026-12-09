@@ -167,7 +167,9 @@
         cartCount.textContent = cart.item_count;
         cartCount.hidden = !cart.item_count;
         setCartLabel();
-      } catch (e) {}
+      } catch {
+        // Offline or the cart is unavailable: keep the count the page was rendered with
+      }
     }
     document.addEventListener('cart:update', refreshCart);
     window.addEventListener('pageshow', (e) => {
@@ -192,7 +194,9 @@
           slotInfo = { date: next.date, time: next.time };
         }
         renderChip();
-      } catch (e) {}
+      } catch {
+        // The app can't be reached: the chip simply stays hidden
+      }
     }
 
     setCartLabel();
