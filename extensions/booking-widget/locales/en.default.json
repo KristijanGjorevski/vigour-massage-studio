@@ -166,7 +166,10 @@
 "subheading": "Honest impressions from people who got the ease back in their bodies thanks to the individual approach at Vigour.",
 "previous": "Previous",
 "next": "Next",
-"go_to_slide": "Go to slide {{ number }}"
+"go_to_slide": "Go to slide {{ number }}",
+"rating_label": "Google rating",
+"count": "{{ number }}+ reviews",
+"stars": "{{ number }} out of 5 stars"
 },
 "offer": {
 "heading": "Your first treatment is 10% cheaper.",
