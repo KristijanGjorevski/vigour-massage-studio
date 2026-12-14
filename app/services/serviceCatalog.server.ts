@@ -53,7 +53,7 @@ function toInt(value: string | undefined) {
   return Number.isFinite(n) ? n : NaN;
 }
 
-/** Reads the treatments from Shopify. Returns null when Shopify can't be asked. */
+/** Reads the bookable treatments from Shopify. Returns null when Shopify can't be asked. */
 export async function fetchServiceEntries(admin: AdminGraphql): Promise<ServiceEntry[] | null> {
   try {
     const res = await admin.graphql(SERVICES_QUERY);
@@ -71,6 +71,8 @@ export async function fetchServiceEntries(admin: AdminGraphql): Promise<ServiceE
       const price = toInt(f.price);
       // Skip half-filled entries rather than offering a 0-minute or free treatment
       if (!f.title || !(minutes > 0) || !(price >= 0)) continue;
+      // Booked by Viber / phone (home visit): not offered in the booking form
+      if (f.contact_only === "true") continue;
       entries.push({
         key: node.handle,
         title: f.title,

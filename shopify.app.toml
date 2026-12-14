@@ -46,10 +46,11 @@ type = "multi_line_text_field"
 name = "Benefit line"
 type = "single_line_text_field"
 
+# The tabs of the services section: massage (01), recovery (02 specialized), therapy (03 individual)
 [metaobjects.app.service.fields.category]
 name = "Category (do not translate)"
 type = "single_line_text_field"
-validations.choices = ["relax", "sports", "special"]
+validations.choices = ["massage", "recovery", "therapy"]
 
 [metaobjects.app.service.fields.badge]
 name = "Badge (do not translate)"
@@ -76,6 +77,17 @@ type = "single_line_text_field"
 [metaobjects.app.service.fields.position]
 name = "Order on the page"
 type = "number_integer"
+
+# A short silent clip that loops on the card: a preview of the treatment, not paid content
+[metaobjects.app.service.fields.preview]
+name = "Preview clip (video)"
+type = "file_reference"
+validations.file_type_options = ["Video"]
+
+# The home visit: the card shows Viber / call and the booking form leaves it out
+[metaobjects.app.service.fields.contact_only]
+name = "Book by Viber / phone only"
+type = "boolean"
 
 # One at-home exercise video, listed on a program product.
 [metaobjects.app.exercise]
