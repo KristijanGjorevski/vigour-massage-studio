@@ -138,6 +138,10 @@ async function createPackage(admin: AdminGraphql, p: DefaultPackage, publication
     result.errors.push(`package ${p.key}: ${messages(errors) || "not created"}`);
     return;
   }
+  const handle: string | undefined = data?.productSet?.product?.handle;
+  if (handle && handle !== p.handle) {
+    console.warn(`Vigour package ${p.key} created as "${handle}": a product "${p.handle}" already exists (duplicate?)`);
+  }
   result.created.push(p.key);
   try {
     await publish(admin, id, publicationId);

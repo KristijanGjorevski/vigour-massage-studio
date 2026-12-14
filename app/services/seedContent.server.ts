@@ -198,13 +198,26 @@ export async function seedDefaultServices(admin: AdminGraphql): Promise<SeedResu
 }
 
 const seededShops = new Set<string>();
+// A run in progress per shop: two dashboard loads at once share it instead of both creating the
+// same products (Shopify would give the second ones a "-1" handle). The app runs as one server
+// process (single SQLite database), so an in-process lock is enough.
+const seedRuns = new Map<string, Promise<number>>();
 
 /**
  * Seeds once per shop per server start; never throws (the dashboard must still load).
- * Returns how many treatments were created in this call.
+ * Returns how many treatments were created in this call (or in the run it joined).
  */
-export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
-  if (seededShops.has(shop)) return 0;
+export function ensureSeedContent(shop: string, admin: AdminGraphql): Promise<number> {
+  if (seededShops.has(shop)) return Promise.resolve(0);
+  let run = seedRuns.get(shop);
+  if (!run) {
+    run = seedShop(shop, admin).finally(() => seedRuns.delete(shop));
+    seedRuns.set(shop, run);
+  }
+  return run;
+}
+
+async function seedShop(shop: string, admin: AdminGraphql) {
   let created = 0;
   let freshShop = false;
   let done = true;
