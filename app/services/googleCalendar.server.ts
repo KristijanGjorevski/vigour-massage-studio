@@ -257,3 +257,36 @@ export async function deleteGoogleCalendarEvent(shop: string, eventId: string): 
     return false;
   }
 }
+
+/**
+ * Moves a booking's event to a new time in the shop's calendar (same event, so notes made there stay).
+ * "moved"; "gone" when the event no longer exists (deleted in Google Calendar); "failed" otherwise.
+ */
+export async function moveGoogleCalendarEvent(
+  shop: string,
+  eventId: string,
+  startTime: Date,
+  endTime: Date,
+): Promise<"moved" | "gone" | "failed"> {
+  try {
+    const target = await getShopCalendar(shop);
+    if (!target) return "failed";
+    await target.calendar.events.patch({
+      calendarId: target.calendarId,
+      eventId,
+      requestBody: {
+        // An event deleted in Google Calendar is kept there as "cancelled" for a while: the booking still
+        // stands, so it comes back at the new time
+        status: "confirmed",
+        start: { dateTime: startTime.toISOString(), timeZone: "Europe/Skopje" },
+        end: { dateTime: endTime.toISOString(), timeZone: "Europe/Skopje" },
+      },
+    });
+    return "moved";
+  } catch (err) {
+    const status = googleErrorStatus(err);
+    if (status === 404 || status === 410) return "gone";
+    console.error("Error moving Google Calendar event:", err);
+    return "failed";
+  }
+}

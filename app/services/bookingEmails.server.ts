@@ -1,6 +1,6 @@
 /**
- * E-mails to the client about a booking: the confirmation when they book, and the notice when the studio
- * cancels. Each is in the language of the page they booked on (`appointment.locale`, Macedonian otherwise).
+ * E-mails to the client about a booking: the confirmation when they book, and the notices when the studio
+ * cancels or moves it to another time. Each is in the language of the page they booked on (`appointment.locale`, Macedonian otherwise).
  * The studio's name, site address and contact details come from Shopify, so nothing here is tied to one studio.
  * Sending goes through mailer.server.ts, which sends nothing unless .env sets it up.
  */
@@ -119,6 +119,9 @@ const T = {
     cancelledSubject: (date: string, time: string, studio: string) => `Терминот е откажан: ${date} во ${time} · ${studio}`,
     cancelledIntro: (service: string, date: string, time: string) =>
       `За жал, вашиот термин за „${service}“ на ${date} во ${time} е откажан.`,
+    movedSubject: (date: string, time: string, studio: string) => `Терминот е презакажан: ${date} во ${time} · ${studio}`,
+    movedIntro: (service: string, date: string, time: string) =>
+      `Вашиот термин за „${service}“ е презакажан. Наместо на ${date} во ${time}, ве очекуваме во новиот термин:`,
     reason: "Причина",
     sorry: "Ви се извинуваме за непријатноста.",
     bookAgain: "Резервирај нов термин",
@@ -145,6 +148,9 @@ const T = {
     cancelledSubject: (date: string, time: string, studio: string) => `Booking cancelled: ${date} at ${time} · ${studio}`,
     cancelledIntro: (service: string, date: string, time: string) =>
       `Unfortunately, your booking for "${service}" on ${date} at ${time} has been cancelled.`,
+    movedSubject: (date: string, time: string, studio: string) => `Booking moved: ${date} at ${time} · ${studio}`,
+    movedIntro: (service: string, date: string, time: string) =>
+      `Your booking for "${service}" has been moved. Instead of ${date} at ${time}, we look forward to seeing you at the new time:`,
     reason: "Reason",
     sorry: "We apologise for the inconvenience.",
     bookAgain: "Book a new time",
@@ -219,6 +225,26 @@ function contactLine(lang: Lang, studio: Studio, lead: "change" | "questions") {
   return `${T[lang][lead]} ${c.phone}${viber}.`;
 }
 
+/** Treatment, date, time, payment, amount and address of a booking: the table in the confirmation. */
+function bookingRows(booking: BookingForEmail, lang: Lang, studio: Studio, serviceName: string) {
+  const t = T[lang];
+  const when = formatWhen(booking.startTime, lang);
+  const payment =
+    (booking.paymentMethod === "card" ? t.payCard : t.payStudio) + (booking.promoCode ? ` · ${t.promo(booking.promoCode)}` : "");
+  const address = lang === "en" ? studio.contact?.address_en || studio.contact?.address_mk : studio.contact?.address_mk;
+  const minutes = Math.round((booking.endTime.getTime() - booking.startTime.getTime()) / 60_000) || booking.service.duration;
+
+  const rows: Array<[string, string]> = [
+    [t.treatment, `${serviceName} (${t.minutes(minutes)})`],
+    [t.date, when.date],
+    [t.time, when.time],
+    [t.payment, payment],
+  ];
+  if (booking.totalPrice != null) rows.push([t.toPay, formatPrice(booking.totalPrice, lang)]);
+  if (address) rows.push([t.address, address]);
+  return rows;
+}
+
 /** The confirmation right after a booking. */
 export async function sendBookingConfirmation(admin: AdminGraphql, booking: BookingForEmail): Promise<MailResult> {
   const lang = langOf(booking.locale);
@@ -229,29 +255,53 @@ export async function sendBookingConfirmation(admin: AdminGraphql, booking: Book
   ]);
   const when = formatWhen(booking.startTime, lang);
   const serviceName = english || booking.service.name;
-  const payment =
-    (booking.paymentMethod === "card" ? t.payCard : t.payStudio) + (booking.promoCode ? ` · ${t.promo(booking.promoCode)}` : "");
-  const address = lang === "en" ? studio.contact?.address_en || studio.contact?.address_mk : studio.contact?.address_mk;
-
-  const rows: Array<[string, string]> = [
-    [t.treatment, `${serviceName} (${t.minutes(booking.service.duration)})`],
-    [t.date, when.date],
-    [t.time, when.time],
-    [t.payment, payment],
-  ];
-  if (booking.totalPrice != null) rows.push([t.toPay, formatPrice(booking.totalPrice, lang)]);
-  if (address) rows.push([t.address, address]);
 
   const { text, html } = render({
     lang,
     studio,
     greeting: t.hello(booking.customerName),
     paragraphs: [t.confirmedIntro],
-    rows,
+    rows: bookingRows(booking, lang, studio, serviceName),
     link: studio.contact?.map_url ? { label: t.openMap, url: studio.contact.map_url } : undefined,
     footer: [contactLine(lang, studio, "change")].filter((s): s is string => !!s),
   });
   return sendMail({ to: booking.customerEmail, subject: t.confirmedSubject(when.date, when.time, studio.name), text, html });
+}
+
+/**
+ * The notice when the studio moves a booking to another time from the dashboard. `booking` has the new
+ * time, `previousStart` the old one; `reason` is optional.
+ */
+export async function sendRescheduleNotice(
+  admin: AdminGraphql,
+  booking: BookingForEmail,
+  previousStart: Date,
+  reason?: string | null,
+): Promise<MailResult> {
+  const lang = langOf(booking.locale);
+  const t = T[lang];
+  const [studio, english] = await Promise.all([
+    getStudio(admin),
+    lang === "en" ? englishServiceName(admin, booking.service.key) : Promise.resolve(null),
+  ]);
+  const before = formatWhen(previousStart, lang);
+  const when = formatWhen(booking.startTime, lang);
+  const serviceName = english || booking.service.name;
+  const cleanReason = (reason || "").trim().slice(0, 500);
+
+  const { text, html } = render({
+    lang,
+    studio,
+    greeting: t.hello(booking.customerName),
+    paragraphs: [
+      t.movedIntro(serviceName, before.date, before.time),
+      ...(cleanReason ? [`${t.reason}: ${cleanReason}`] : []),
+    ],
+    rows: bookingRows(booking, lang, studio, serviceName),
+    link: studio.contact?.map_url ? { label: t.openMap, url: studio.contact.map_url } : undefined,
+    footer: [contactLine(lang, studio, "change")].filter((s): s is string => !!s),
+  });
+  return sendMail({ to: booking.customerEmail, subject: t.movedSubject(when.date, when.time, studio.name), text, html });
 }
 
 /** The notice when the studio cancels a booking from the dashboard. `reason` is optional. */
