@@ -8,25 +8,25 @@
   // The treatment the "Book for this area" button pre-selects, by its handle in Shopify
   // (Content → Metaobjects → Vigour treatment). The booking form selects it from ?service=.
   const SERVICE_BY_ZONE = {
-    neck: 'relax-back',
+    neck: 'neck-shoulders',
     shoulders: 'sports-back',
     upper_back: 'sports-back',
     lower_back: 'relax-back',
     hips: 'sports-full',
     legs: 'sports-full',
-    feet: 'feet'
+    feet: 'relax-full'
   };
 
   // The treatments each zone recommends, by handle. The price and minutes shown are their
   // lowest - highest values, read from Shopify (the block writes them into the page).
   const SERVICES_FOR_PRICE = {
-    neck: ['relax-back', 'sports-back'],
-    shoulders: ['sports-back'],
+    neck: ['neck-shoulders', 'recovery-neck'],
+    shoulders: ['sports-back', 'recovery-neck'],
     upper_back: ['sports-back', 'relax-full'],
     lower_back: ['relax-back', 'relax-full'],
     hips: ['sports-full'],
     legs: ['sports-full'],
-    feet: ['feet']
+    feet: ['relax-full']
   };
 
   // { price: "800 - 1.000 ден.", duration: "45 мин" }, or null when none of the zone's treatments is in Shopify.

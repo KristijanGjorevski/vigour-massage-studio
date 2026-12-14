@@ -22,9 +22,9 @@
     {%- if block.settings.show_tabs -%}
       <div class="vm-services-tabs">
         <button type="button" class="vm-tab-btn active" data-category="all">{{ 'services.tab_all' | t }}</button>
-        <button type="button" class="vm-tab-btn" data-category="relax">{{ 'services.tab_relax' | t }}</button>
-        <button type="button" class="vm-tab-btn" data-category="sports">{{ 'services.tab_sports' | t }}</button>
-        <button type="button" class="vm-tab-btn" data-category="special">{{ 'services.tab_special' | t }}</button>
+        <button type="button" class="vm-tab-btn" data-category="massage">{{ 'services.tab_massage' | t }}</button>
+        <button type="button" class="vm-tab-btn" data-category="recovery">{{ 'services.tab_recovery' | t }}</button>
+        <button type="button" class="vm-tab-btn" data-category="therapy">{{ 'services.tab_therapy' | t }}</button>
       </div>
     {%- endif -%}
 
@@ -49,30 +49,30 @@
           {%- if s.system.handle == handle -%}
             {%- liquid
               assign icon = 'spark'
-              if s.category.value == 'sports'
+              if s.category.value != 'massage'
                 assign icon = 'shield'
               endif
               assign badge = blank
               assign badge_style = blank
               assign media_style = blank
-              assign video_label = blank
               assign pill_style = blank
               case s.badge.value
                 when 'popular'
                   assign badge = 'services.badge_popular' | t
-                  assign video_label = 'services.video_technique' | t
                 when 'intense'
                   assign badge = 'services.badge_intense' | t
                   assign badge_style = 'background: var(--vm-green-deep); color: var(--vm-white);'
                   assign media_style = 'background: linear-gradient(135deg, #192D29 0%, #243F3A 100%);'
-                  assign video_label = 'services.video_technique' | t
                 when 'premium'
                   assign badge = 'services.badge_premium' | t
                   assign badge_style = 'background: var(--vm-gold); color: var(--vm-green-dark);'
                   assign media_style = 'background: linear-gradient(135deg, #243F3A 0%, #192D29 100%);'
-                  assign video_label = 'services.video_ritual' | t
                   assign pill_style = 'background: var(--vm-gold-soft); color: var(--vm-green-dark);'
               endcase
+              assign viber = blank
+              if s.contact_only.value
+                assign viber = app.metafields.vigour.contact.value.viber_number | default: 'contact'
+              endif
             -%}
             {% render 'service-card',
               title: s.title.value,
@@ -84,8 +84,9 @@
               badge: badge,
               badge_style: badge_style,
               media_style: media_style,
-              video_label: video_label,
               pill_style: pill_style,
+              clip: s.preview.value,
+              viber: viber,
               minutes: s.minutes.value,
               amount: s.price.value,
               booking_link: block.settings.booking_link,

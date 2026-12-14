@@ -5,10 +5,34 @@
 (function() {
   'use strict';
 
+  // Preview clips loop silently, only while on screen and never with reduced motion (the poster stays then)
+  function initClips(section) {
+    const clips = section.querySelectorAll('video.vm-service-clip');
+    if (!clips.length || !('IntersectionObserver' in window)) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const video = entry.target;
+        if (entry.isIntersecting && !still.matches) {
+          video.muted = true;
+          const playing = video.play();
+          if (playing) playing.catch(() => { /* autoplay refused: the poster stays */ });
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: 0.25 });
+    clips.forEach(video => observer.observe(video));
+    still.addEventListener('change', () => {
+      if (still.matches) clips.forEach(video => video.pause());
+    });
+  }
+
   function initServicesGrid() {
     const sections = document.querySelectorAll('.vm-services-section');
 
     sections.forEach(section => {
+      initClips(section);
       const tabs = section.querySelectorAll('.vm-tab-btn');
       const cards = section.querySelectorAll('.vm-service-card');
 

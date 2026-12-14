@@ -8,8 +8,10 @@
  */
 import {
   DEFAULT_PACKAGES,
+  OLD_VOUCHER_VALUES,
   PACKAGE_TAG,
   PACKAGES_COLLECTION,
+  RETIRED_PACKAGE_HANDLES,
   packageDescriptionHtml,
   type DefaultPackage,
 } from "../content/packages.server";
@@ -66,15 +68,54 @@ async function readState(admin: AdminGraphql): Promise<PackageState> {
   return { products: [...products.values()], collectionId: data?.collection?.id ?? null };
 }
 
-function packageInput(p: DefaultPackage) {
+const UPDATE_PRODUCT_MUTATION = `#graphql
+  mutation VigourUpdatePackage($identifier: ProductSetIdentifiers!, $input: ProductSetInput!) {
+    productSet(synchronous: true, identifier: $identifier, input: $input) {
+      product {
+        id
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }`;
+
+const ARCHIVE_MUTATION = `#graphql
+  mutation VigourArchivePackage($product: ProductUpdateInput!) {
+    productUpdate(product: $product) {
+      userErrors {
+        field
+        message
+      }
+    }
+  }`;
+
+/** The package's choices (or its one price) and its feature list: what the price-list update rewrites. */
+function priceInput(p: DefaultPackage) {
   const variant = (optionName: string, name: string, price: number) => ({
     optionValues: [{ optionName, name }],
     price: String(price),
     inventoryItem: { requiresShipping: false, tracked: false },
   });
   const choice = typeof p.price === "number" ? null : p.price;
+  return {
+    productOptions: choice
+      ? [{ name: choice.option.mk, position: 1, values: choice.values.map((v) => ({ name: v.mk })) }]
+      : [{ name: "Title", position: 1, values: [{ name: "Default Title" }] }],
+    variants: choice
+      ? choice.values.map((v) => variant(choice.option.mk, v.mk, v.price))
+      : [variant("Title", "Default Title", p.price as number)],
+    metafields: [
+      { namespace: "$app", key: "features", type: "list.single_line_text_field", value: JSON.stringify(p.mk.features) },
+    ],
+  };
+}
+
+function packageInput(p: DefaultPackage) {
+  const prices = priceInput(p);
   const metafields = [
-    { namespace: "$app", key: "features", type: "list.single_line_text_field", value: JSON.stringify(p.mk.features) },
+    ...prices.metafields,
     { namespace: "$app", key: "featured", type: "boolean", value: String(p.featured) },
   ];
   if (p.savings > 0) metafields.push({ namespace: "$app", key: "savings", type: "number_integer", value: String(p.savings) });
@@ -84,14 +125,25 @@ function packageInput(p: DefaultPackage) {
     descriptionHtml: packageDescriptionHtml(p, "mk"),
     tags: [PACKAGE_TAG],
     status: "ACTIVE",
-    productOptions: choice
-      ? [{ name: choice.option.mk, position: 1, values: choice.values.map((v) => ({ name: v.mk })) }]
-      : [{ name: "Title", position: 1, values: [{ name: "Default Title" }] }],
-    variants: choice
-      ? choice.values.map((v) => variant(choice.option.mk, v.mk, v.price))
-      : [variant("Title", "Default Title", p.price as number)],
+    ...prices,
     metafields,
   };
+}
+
+async function createPackage(admin: AdminGraphql, p: DefaultPackage, publicationId: string, result: PackageSeedResult) {
+  const data = await gql(admin, PRODUCT_SET_MUTATION, { input: packageInput(p) });
+  const id: string | undefined = data?.productSet?.product?.id;
+  const errors = data?.productSet?.userErrors ?? [];
+  if (errors.length || !id) {
+    result.errors.push(`package ${p.key}: ${messages(errors) || "not created"}`);
+    return;
+  }
+  result.created.push(p.key);
+  try {
+    await publish(admin, id, publicationId);
+  } catch (error) {
+    result.errors.push(`package ${p.key}: ${(error as Error).message}`);
+  }
 }
 
 export interface PackageSeedResult {
@@ -111,21 +163,7 @@ async function createDefaults(admin: AdminGraphql, state: PackageState, result: 
     return;
   }
 
-  for (const p of DEFAULT_PACKAGES) {
-    const data = await gql(admin, PRODUCT_SET_MUTATION, { input: packageInput(p) });
-    const id: string | undefined = data?.productSet?.product?.id;
-    const errors = data?.productSet?.userErrors ?? [];
-    if (errors.length || !id) {
-      result.errors.push(`package ${p.key}: ${messages(errors) || "not created"}`);
-      continue;
-    }
-    result.created.push(p.key);
-    try {
-      await publish(admin, id, publicationId);
-    } catch (error) {
-      result.errors.push(`package ${p.key}: ${(error as Error).message}`);
-    }
-  }
+  for (const p of DEFAULT_PACKAGES) await createPackage(admin, p, publicationId, result);
 
   if (state.collectionId) return;
   const title = PACKAGES_COLLECTION.mk.title;
@@ -204,29 +242,90 @@ function englishTargets(state: PackageState) {
   return targets;
 }
 
-export async function seedDefaultPackages(admin: AdminGraphql): Promise<PackageSeedResult> {
-  const result: PackageSeedResult = {
-    created: [],
-    collectionCreated: false,
-    translatedFields: 0,
-    englishChecked: false,
-    errors: [],
-  };
-  let state = await readState(admin);
-  if (state.products.length === 0) {
-    await createDefaults(admin, state, result);
-    state = await readState(admin);
-  }
+const emptyResult = (): PackageSeedResult => ({
+  created: [],
+  collectionCreated: false,
+  translatedFields: 0,
+  englishChecked: false,
+  errors: [],
+});
 
+async function addEnglish(
+  admin: AdminGraphql,
+  state: PackageState,
+  result: PackageSeedResult,
+  { replace = false } = {},
+) {
   if (await englishIsTranslation(admin)) {
     result.englishChecked = true;
     for (const t of englishTargets(state)) {
       try {
-        result.translatedFields += await addMissingEnglishTo(admin, t.id, t.fields, t.label);
+        result.translatedFields += await addMissingEnglishTo(admin, t.id, t.fields, t.label, { replace });
       } catch (error) {
         result.errors.push(String(error));
       }
     }
   }
+}
+
+export async function seedDefaultPackages(admin: AdminGraphql): Promise<PackageSeedResult> {
+  const result = emptyResult();
+  let state = await readState(admin);
+  if (state.products.length === 0) {
+    await createDefaults(admin, state, result);
+    state = await readState(admin);
+  }
+  await addEnglish(admin, state, result);
+  return result;
+}
+
+export interface PackageUpdateResult extends PackageSeedResult {
+  archived: string[];
+  voucherUpdated: boolean;
+}
+
+/**
+ * The price-list update of December 2026 (runs once, see catalogUpdate.server.ts): creates the price
+ * list's packages that are missing, archives the first design's sample packages and gives the gift
+ * voucher the new massage prices, but only while it still has its old default choices.
+ * Safe to run again: each step checks first.
+ */
+export async function updatePackagesToPriceList(admin: AdminGraphql): Promise<PackageUpdateResult> {
+  const result: PackageUpdateResult = { ...emptyResult(), archived: [], voucherUpdated: false };
+  let state = await readState(admin);
+  const byHandle = (handle: string) => state.products.find((n) => n.handle === handle);
+
+  const missing = DEFAULT_PACKAGES.filter((p) => !byHandle(p.handle));
+  if (missing.length) {
+    const publicationId = await onlineStorePublication(admin);
+    if (!publicationId) result.errors.push("Online Store publication not found: packages not created");
+    else for (const p of missing) await createPackage(admin, p, publicationId, result);
+  }
+
+  for (const handle of RETIRED_PACKAGE_HANDLES) {
+    const product = byHandle(handle);
+    if (!product) continue;
+    const data = await gql(admin, ARCHIVE_MUTATION, { product: { id: product.id, status: "ARCHIVED" } });
+    const errors = data?.productUpdate?.userErrors ?? [];
+    if (errors.length) result.errors.push(`archive ${handle}: ${messages(errors)}`);
+    else result.archived.push(handle);
+  }
+
+  const voucher = DEFAULT_PACKAGES.find((p) => p.key === "gift-voucher");
+  const current = voucher && byHandle(voucher.handle);
+  const oldValues = current?.options[0]?.optionValues.map((v) => v.name) ?? [];
+  if (voucher && current && oldValues.length && oldValues.every((v) => OLD_VOUCHER_VALUES.includes(v))) {
+    const data = await gql(admin, UPDATE_PRODUCT_MUTATION, {
+      identifier: { id: current.id },
+      input: priceInput(voucher),
+    });
+    const errors = data?.productSet?.userErrors ?? [];
+    if (errors.length) result.errors.push(`gift voucher: ${messages(errors)}`);
+    else result.voucherUpdated = true;
+  }
+
+  state = await readState(admin);
+  // The voucher's feature list was rewritten: its English is set again, the rest only where missing
+  await addEnglish(admin, state, result, { replace: result.voucherUpdated });
   return result;
 }

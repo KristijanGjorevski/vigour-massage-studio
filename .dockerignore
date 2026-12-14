@@ -1,3 +1,8 @@
 .cache
 build
 node_modules
+.env*
+*.sqlite
+*.sqlite-journal
+.mcp.json
+.claude

@@ -8,6 +8,7 @@
  */
 import { DEFAULT_SERVICES, type DefaultService } from "../content/defaults.server";
 import type { AdminGraphql } from "./serviceCatalog.server";
+import { updateCatalog } from "./catalogUpdate.server";
 import { ensureOpeningHours } from "./openingHours.server";
 import { seedDefaultPackages } from "./seedPackages.server";
 import { seedDefaultPrograms } from "./seedPrograms.server";
@@ -80,7 +81,8 @@ export async function gql(admin: AdminGraphql, query: string, variables?: Record
   return body.data;
 }
 
-function serviceFields(s: DefaultService) {
+/** The Macedonian fields of a default treatment, as the metaobject stores them. */
+export function serviceFields(s: DefaultService) {
   const fields = [
     { key: "title", value: s.mk.title },
     { key: "variant", value: s.mk.variant },
@@ -92,6 +94,7 @@ function serviceFields(s: DefaultService) {
     { key: "position", value: String(s.position) },
   ];
   if (s.badge) fields.push({ key: "badge", value: s.badge });
+  if (s.contactOnly) fields.push({ key: "contact_only", value: "true" });
   return fields;
 }
 
@@ -113,10 +116,17 @@ const sameText = (a: string, b: string) => {
 
 /**
  * Adds English to the fields of one Shopify resource that still hold the default Macedonian text
- * and have no English yet, so the merchant's own edits and translations stay.
+ * and have no English yet, so the merchant's own edits and translations stay. With `replace`, the
+ * English of those fields is set even when they have one (the price-list update rewrote their text).
  * Returns how many fields were translated.
  */
-export async function addMissingEnglishTo(admin: AdminGraphql, id: string, fields: EnglishField[], label: string) {
+export async function addMissingEnglishTo(
+  admin: AdminGraphql,
+  id: string,
+  fields: EnglishField[],
+  label: string,
+  { replace = false } = {},
+) {
   const data = await gql(admin, TRANSLATABLE_QUERY, { id });
   const resource = data?.translatableResource;
   const content: Array<{ key: string; value: string | null; digest: string | null }> = resource?.translatableContent ?? [];
@@ -124,7 +134,7 @@ export async function addMissingEnglishTo(admin: AdminGraphql, id: string, field
   const translations = fields.flatMap((f) => {
     const c = content.find((x) => x.key === f.key);
     const stillDefault = c?.value != null && sameText(c.value, f.mk);
-    return c?.digest && stillDefault && !hasEnglish.has(f.key)
+    return c?.digest && stillDefault && (replace || !hasEnglish.has(f.key))
       ? [{ locale: "en", key: f.key, value: f.en, translatableContentDigest: c.digest }]
       : [];
   });
@@ -136,9 +146,9 @@ export async function addMissingEnglishTo(admin: AdminGraphql, id: string, field
 }
 
 /** Adds missing English to one default treatment. Returns how many fields were translated. */
-function addMissingEnglish(admin: AdminGraphql, id: string, s: DefaultService) {
+export function addMissingEnglish(admin: AdminGraphql, id: string, s: DefaultService, options?: { replace?: boolean }) {
   const fields = TRANSLATED_FIELDS.map((key) => ({ key, mk: s.mk[key], en: s.en[key] }));
-  return addMissingEnglishTo(admin, id, fields, s.key);
+  return addMissingEnglishTo(admin, id, fields, s.key, options);
 }
 
 export interface SeedResult {
@@ -196,6 +206,7 @@ const seededShops = new Set<string>();
 export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
   if (seededShops.has(shop)) return 0;
   let created = 0;
+  let freshShop = false;
   let done = true;
   try {
     const result = await seedDefaultServices(admin);
@@ -204,6 +215,7 @@ export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
     // Until English can be added (Macedonian not primary yet), try again on the next dashboard load
     done = result.englishChecked && result.errors.length === 0;
     created = result.created.length;
+    freshShop = created === DEFAULT_SERVICES.length;
   } catch (error) {
     console.error(`Vigour seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
     done = false;
@@ -238,6 +250,15 @@ export async function ensureSeedContent(shop: string, admin: AdminGraphql) {
     done = done && reviews.englishChecked && reviews.errors.length === 0;
   } catch (error) {
     console.error(`Vigour reviews seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
+    done = false;
+  }
+  try {
+    // After the packages: a shop seeded before a price-list change gets the new treatments and packages
+    const update = await updateCatalog(admin, { freshShop });
+    if (update) console.log(`Vigour catalog update for ${shop}:`, update);
+    if (update?.errors.length) done = false;
+  } catch (error) {
+    console.error(`Vigour catalog update for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
     done = false;
   }
   try {

@@ -9,7 +9,8 @@ embedded = true
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 # read_locales + write_translations: seed the English texts of the default treatments and programs
 # write_publications: put the default program products and their collection on the Online Store
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations,write_publications"
+# write_files: upload the treatments' preview clips (app "Третмани" page)
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations,write_publications,write_files"
 
 # Storefront → app: https://{shop}/apps/vigour/* is forwarded (signed) to {app}/proxy/*
 # Handled by app/routes/proxy.*.ts. Theme blocks call /apps/vigour/bookings etc.
@@ -46,10 +47,11 @@ type = "multi_line_text_field"
 name = "Benefit line"
 type = "single_line_text_field"
 
+# The tabs of the services section: massage (01), recovery (02 specialized), therapy (03 individual)
 [metaobjects.app.service.fields.category]
 name = "Category (do not translate)"
 type = "single_line_text_field"
-validations.choices = ["relax", "sports", "special"]
+validations.choices = ["massage", "recovery", "therapy"]
 
 [metaobjects.app.service.fields.badge]
 name = "Badge (do not translate)"
@@ -76,6 +78,17 @@ type = "single_line_text_field"
 [metaobjects.app.service.fields.position]
 name = "Order on the page"
 type = "number_integer"
+
+# A short silent clip that loops on the card: a preview of the treatment, not paid content
+[metaobjects.app.service.fields.preview]
+name = "Preview clip (video)"
+type = "file_reference"
+validations.file_type_options = ["Video"]
+
+# The home visit: the card shows Viber / call and the booking form leaves it out
+[metaobjects.app.service.fields.contact_only]
+name = "Book by Viber / phone only"
+type = "boolean"
 
 # One at-home exercise video, listed on a program product.
 [metaobjects.app.exercise]

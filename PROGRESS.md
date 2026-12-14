@@ -12,6 +12,7 @@ Also referred to as the **"Najdo studio"** project (claude.ai). All customer-fac
 | Part | Where | What it does |
 |---|---|---|
 | Admin dashboard | `app/routes/app._index.tsx` | Polaris page: calendar status, booking metrics, bookings table (complete; cancel and delete ask first and free the time in Google Calendar), treatment list |
+| Treatments page | `app/routes/app.treatments.tsx` | "Третмани": prices, minutes and order of every treatment in one table, and the preview clip upload |
 | Storefront API | `app/routes/proxy.*.ts` | Reached via Shopify App Proxy `/apps/vigour/*` → app `/proxy/*`. `bookings` (services, free slots, next slot, create booking), `pain-map` |
 | Scheduling | `app/services/schedule.server.ts` | Europe/Skopje time handling, working slots, overlap-based availability, next free slot |
 | Proxy auth | `app/services/proxy.server.ts` | `requireProxyShop()` — verifies Shopify signature, returns trusted shop |
@@ -24,7 +25,8 @@ Also referred to as the **"Najdo studio"** project (claude.ai). All customer-fac
 **Business rules currently in code**
 - Slots start every 60 min inside the opening hours set on the app's "Работно време" page (Skopje time), and the
   treatment must end by closing time; "next free slot" searches 14 days ahead
-- 6 default treatments are created in Shopify on first install (500–2500 ден., 45–75 min), then edited in admin
+- 16 default treatments from Darko's price list (Dec 2026) are created in Shopify on first install (600–3000 ден., 25–90 min),
+  then edited on the app's "Третмани" page (prices, minutes, clips) and in admin (texts); the home visit is booked by Viber only
 
 ---
 
@@ -405,6 +407,37 @@ new clients.
   password (smtp.gmail.com, 465). The e-mails sign with the Shopify store name (now "Vigour").
 - [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
   e-mail, Google Calendar, card payment merchant account, Google Business Profile.
+
+#### Phase 10: Darko's new price list (started 2026-12-14, branch `feat/new-price-list`)
+
+Darko sent a new price list (MK and EN images, kept outside the repo). Decided with the developer on 2026-12-14:
+maderotherapy and body-wrap packages are Shop products; the home visit is booked by Viber / phone only; "Sports" massage
+is renamed Deep Tissue (same handles `sports-*`, so old links work) and foot massage is dropped; Darko edits prices on a
+new app page; the massage clips are silent previews on the cards, never paid content.
+
+- [x] Treatments: 16 in 3 tabs (massage 7 + home visit, recovery 3, individual therapies 5), MK + EN, in
+  `app/content/defaults.server.ts`. New metaobject fields: `preview` (video), `contact_only`; categories are now
+  `massage` / `recovery` / `therapy`. Contact-only treatments are left out of booking (`serviceCatalog.server.ts`).
+- [x] Packages (`app/content/packages.server.ts`): Maderotherapy partial body and full body, Body wrap, each with
+  5 / 10 sessions; the gift voucher at the new massage prices. The first design's two sample packages are archived.
+- [x] One-time store update (`app/services/catalogUpdate.server.ts`, version 2, kept as the app-data metafield
+  `vigour.catalog_version`): runs on dashboard load, rewrites the 6 old treatments, creates the new ones, removes foot
+  massage, updates the packages and sets the English again. It saves the version only when every step worked, so a
+  failed step is tried again on the next load. A gift voucher Darko already changed is left alone.
+  Tested against a fake Admin API (21/21: values, handles kept, clears, idempotent, fresh shop, English pending, errors).
+- [x] App page "Третмани": prices, minutes and order in one table (saved to Shopify and copied to booking at once), clip
+  upload per treatment (Shopify Files, MP4/MOV/WebM, up to 50 MB) and remove. Needs the new `write_files` scope.
+- [x] Services cards: tabs Massage / Specialized treatments / Individual therapies; the clip loops silently while the card is
+  on screen (not with reduced motion; the poster stays); the home visit card has a Viber button; the old "video" label is gone.
+- [x] Pain map: neck → Neck & shoulders, feet → Relax full body (foot massage is gone); zone price ranges include the
+  recovery treatment for neck and shoulders. Footer service links, hero line and trust strip ("од 600 ден.") updated.
+- [ ] Run `shopify app dev`, approve `write_files`, open the dashboard once (runs the update), then check: the Третмани page,
+  the services page in MK and EN, booking (15 treatments, no home visit), the shop page packages, the pain map.
+- [ ] Browser suites (outside the repo): `services-cards.mjs` still expects the 6 old cards.
+- [ ] Darko: approve the card texts and package descriptions (drafts), send the clips and say which massage each is for.
+- [ ] Still mention sports or foot massage (content in Shopify, change in admin): the 4 sample reviews, and the programs'
+  studio notes ("+ 3 спортски масажи на грб"). Texts typed into block settings in the theme editor override the new defaults.
+- Known: the hero's next-slot card uses the shortest treatment, now 25 min, so it can show a time a 60-min massage would not fit.
 
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
