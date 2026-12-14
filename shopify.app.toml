@@ -9,7 +9,8 @@ embedded = true
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 # read_locales + write_translations: seed the English texts of the default treatments and programs
 # write_publications: put the default program products and their collection on the Online Store
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations,write_publications"
+# write_files: upload the treatments' preview clips (app "Третмани" page)
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_locales,write_translations,write_publications,write_files"
 
 # Storefront → app: https://{shop}/apps/vigour/* is forwarded (signed) to {app}/proxy/*
 # Handled by app/routes/proxy.*.ts. Theme blocks call /apps/vigour/bookings etc.

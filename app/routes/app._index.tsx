@@ -332,9 +332,8 @@ export default function VigourDashboard() {
       <s-section heading={`Третмани (${services.length})`}>
         <s-stack gap="base">
           <s-paragraph color="subdued">
-            Третманите, цените и времетраењето се уредуваат во Shopify: Content → Metaobjects → Vigour treatment.
-            Англискиот превод е во апликацијата Translate & Adapt. Промените се гледаат на сајтот веднаш, а во формата
-            за резервација за најмногу 15 минути.
+            Цените, времетраењето и клиповите се менуваат на страницата „Третмани“. Текстовите и новите третмани се
+            во Shopify (Content → Metaobjects → Vigour treatment), а англискиот превод во апликацијата Translate & Adapt.
           </s-paragraph>
           <s-unordered-list>
             {services.map((s) => (
@@ -344,9 +343,7 @@ export default function VigourDashboard() {
             ))}
           </s-unordered-list>
           <s-stack direction="inline">
-            <s-button href="shopify:admin/content/metaobjects" target="_top">
-              Уреди ги третманите во Shopify
-            </s-button>
+            <s-button href="/app/treatments">Уреди цени и клипови</s-button>
           </s-stack>
         </s-stack>
       </s-section>
