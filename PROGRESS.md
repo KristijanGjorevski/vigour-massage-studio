@@ -12,19 +12,19 @@ Also referred to as the **"Najdo studio"** project (claude.ai). All customer-fac
 | Part | Where | What it does |
 |---|---|---|
 | Admin dashboard | `app/routes/app._index.tsx` | Polaris page: calendar status, booking metrics, bookings table (complete; cancel and delete ask first and free the time in Google Calendar), treatment list |
-| Storefront API | `app/routes/proxy.*.ts` | Reached via Shopify App Proxy `/apps/vigour/*` → app `/proxy/*`. `bookings` (services, free slots, next slot, create booking), `exercises`, `pain-map` |
+| Storefront API | `app/routes/proxy.*.ts` | Reached via Shopify App Proxy `/apps/vigour/*` → app `/proxy/*`. `bookings` (services, free slots, next slot, create booking), `pain-map` |
 | Scheduling | `app/services/schedule.server.ts` | Europe/Skopje time handling, working slots, overlap-based availability, next free slot |
 | Proxy auth | `app/services/proxy.server.ts` | `requireProxyShop()` — verifies Shopify signature, returns trusted shop |
-| Google Calendar | `app/services/googleCalendar.server.ts`, `app/routes/app.calendar.tsx` | Google service account (one robot account for the app); the studio shares its calendar with it and enters the calendar ID on the "Календар" page. FreeBusy reads, event creation |
+| Google Calendar | `app/services/googleCalendar.server.ts`, `app/routes/app.calendar.tsx` | Google service account (one robot account for the app); the studio shares its calendar with it and enters the calendar ID on the "Календар" page. FreeBusy reads, event creation, event deletion on cancel |
 | Theme blocks | `extensions/booking-widget/` | 15 "VM" app blocks: header, mobile bar, hero (live next slot), pain map, services grid, founder, how it works, programs, video reels, reviews, pricing, first-time offer, booking form, contact (Viber-first), footer. Locales `mk` + `en` |
-| Data | `prisma/schema.prisma` (SQLite) | Session, Service, Appointment, GoogleAuth, Program, Exercise, PainZone |
+| Data | `prisma/schema.prisma` (SQLite) | Session, Service (mirror of the `$app:service` metaobjects), Appointment, CalendarLink, PainZone. Treatments, programs, packages and reviews live in Shopify |
 
-**Stack:** Shopify React Router app template (React Router 7.18.2 — pinned on purpose, see CHANGELOG), Prisma 6 + SQLite, `googleapis`, Polaris web components.
+**Stack:** Shopify React Router app template (React Router 7.18.2 — pinned on purpose, see README), Prisma 6 + SQLite, `googleapis`, `nodemailer`, Polaris web components.
 
 **Business rules currently in code**
-- Working slots (Skopje time): 10:00, 11:15, 12:30, 14:00, 15:15, 16:30, 17:45, 19:00
-- Slots < 30 min from now aren't offered; "next free slot" searches 14 days ahead
-- 6 default services seeded per shop (500–2500 ден., 45–75 min) when the Service table is empty
+- Slots start every 60 min inside the opening hours set on the app's "Работно време" page (Skopje time), and the
+  treatment must end by closing time; "next free slot" searches 14 days ahead
+- 6 default treatments are created in Shopify on first install (500–2500 ден., 45–75 min), then edited in admin
 
 ---
 
@@ -408,20 +408,26 @@ new clients.
 
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
-- Remove template leftovers: `product.metafields.app.demo_info`, `metaobjects.app.example`, the "Additional page" route + nav link; review whether `write_products`/metaobject scopes are still needed.
+- [x] Template leftovers (2026-12-09): `demo_info`, the example metaobject and the "Additional page" were already gone; the
+  landing page at the app URL had the template's placeholder text (now the app name and the login form). Scopes are all
+  used (products and publications for programs and packages, metaobjects, translations).
 - Replace placeholder YouTube IDs `dQw4w9WgXcQ` in `video_reels.liquid` / `video-reels.js` with real Vigour videos; program
   exercise videos are set on the `$app:exercise` entries in Shopify (video_id, empty until Darko sends them).
 - Storefront fallbacks: done. `hero-banner.js` (2.3) and `booking-form.js` (bug fixes below) no longer invent a time or a service; they show a message with Retry, Viber and phone.
-- Lint (`npm run lint`, 12 errors as of 2026-11-22; the `app._index.tsx` and `googleCalendar.server.ts` ones are fixed): React-hook naming in `booking-form.js`, unused variables in `hero-banner.js` and `programs-preview.js`, empty `catch` blocks in `vigour-header.js`.
-- Template leftovers in the repo root: Shopify's template `CHANGELOG.md` and `README.md` → replace the README with a project README; check whether `pnpm-workspace.yaml` is needed (the project uses npm).
-- Seed data duplicated in `proxy.bookings.ts` and `app._index.tsx` → move to one shared module.
+- [x] Lint (2026-12-09): `npm run lint` is clean; the last two errors were empty `catch` blocks in `vigour-header.js`.
+- [x] Repo root (2026-12-09): a project README replaces the template's; the template's `CHANGELOG.md` and
+  `pnpm-workspace.yaml` are removed (the React Router pin is explained in the README). Dockerfile moved to Node 22
+  (Node 20 is end of life).
+- [x] Seed data is in one place: `app/content/` (defaults) and `app/services/seed*.server.ts`.
+- Dependencies (`npm audit`, 2026-12-09: 57 warnings, 16 in production code): a separate upgrade PR. Vite 6 → 7 and
+  `@shopify/shopify-app-react-router` 1.x → 3.x match Shopify's current template. React Router stays on 7.18.2 (see C).
 
 ### C. Later / ideas
 - Reminder e-mail the day before a booking (needs a timed job, so after hosting is chosen).
-- Admin UI to edit/delete services, working hours, days off, and pain-map zones (PainZone table exists but nothing seeds/edits it).
+- Days off on the hours page; pain-map zones in admin (the PainZone table exists but nothing seeds or edits it).
 - Rate limiting on booking POST (proxy is signed, but a bot on the storefront can still spam).
-- Escape user input in the booking receipt `innerHTML` (`booking-form.js`).
-- Upgrade path: React Router is pinned to 7.18.2 — don't bump to 7.18.3+ until the template fixes the action-origin issue.
+- Upgrade path: React Router is pinned to 7.18.2 — don't bump to 7.18.3+ until the template fixes the action-origin issue
+  (Shopify template issue #279). 7.18.5 has security fixes, so move as soon as the template does.
 
 ---
 
