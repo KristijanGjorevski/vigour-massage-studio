@@ -140,25 +140,14 @@
   z-index: 2;
 }
 
-.vm-media-video-badge {
+/* Preview clip: covers the placeholder; loops silently while on screen (services-grid.js) */
+.vm-service-clip {
   position: absolute;
-  bottom: 14px;
-  right: 14px;
-  padding: 6px 12px;
-  border-radius: var(--vm-radius-pill);
-  background: rgba(36, 63, 58, 0.85);
-  backdrop-filter: blur(8px);
-  color: var(--vm-white);
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  z-index: 2;
-}
-
-.vm-media-video-badge svg {
-  color: var(--vm-gold);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
 }
 
 /* Card Body */

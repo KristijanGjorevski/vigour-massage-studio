@@ -3,7 +3,8 @@
   (escaped here: Darko types them in admin); the price and minutes are formatted here.
   service_id is the treatment's handle: the booking form selects it from ?service=.
   Params: title, variant, desc, benefit, category, amount (MKD), minutes, icon, service_id, booking_link,
-          badge, badge_style, media_style, video_label, pill_style (all optional)
+          badge, badge_style, media_style, pill_style, clip (preview video), viber (all optional)
+  viber: booked by Viber, not online (home visit): the number, or 'contact' for the contact page.
 {%- endcomment -%}
 {%- capture price_text -%}{% render 'vigour-price', amount: amount %}{%- endcapture -%}
 {%- assign card_amount = amount | times: 95 | divided_by: 100 | floor -%}
@@ -15,17 +16,16 @@
     <div class="vm-service-placeholder-media"{% if media_style %} style="{{ media_style }}"{% endif %}>
       {% render 'vigour-icons', name: icon %}
     </div>
-    {%- if video_label != blank -%}
-      <div class="vm-media-video-badge">
-        {% render 'vigour-icons', name: 'play' %}
-        <span>{{ video_label }}</span>
-      </div>
+    {%- if clip != blank -%}
+      {{ clip | video_tag: muted: true, loop: true, playsinline: true, preload: 'none', class: 'vm-service-clip' }}
     {%- endif -%}
   </div>
   <div class="vm-service-body">
     <div class="vm-service-top">
       <h3 class="vm-service-name">{{ title | escape }}</h3>
-      <span class="vm-service-variant-pill"{% if pill_style %} style="{{ pill_style }}"{% endif %}>{{ variant | escape }}</span>
+      {%- if variant != blank -%}
+        <span class="vm-service-variant-pill"{% if pill_style %} style="{{ pill_style }}"{% endif %}>{{ variant | escape }}</span>
+      {%- endif -%}
     </div>
     <p class="vm-service-desc">{{ desc | escape | newline_to_br }}</p>
     <div class="vm-service-meta-row">
@@ -43,13 +43,22 @@
         <span class="vm-service-price">{{ price_text }}</span>
         <span class="vm-service-discount-tag">💳 {% render 'vigour-price', amount: card_amount, key: 'services.card_price' %}</span>
       </div>
-      {% assign d_book = routes.root_url | append: '/pages/booking' | replace: '//', '/' %}
-      <a href="{{ booking_link | default: d_book }}"
-         class="vm-btn-primary vm-book-service-btn"
-         data-service-name="{{ service_id | escape }}">
-        <span>{{ 'services.book' | t }}</span>
-        {% render 'vigour-icons', name: 'chevron-right' %}
-      </a>
+      {%- if viber == 'contact' -%}
+        <a href="{{ routes.root_url | append: '/pages/contact' | replace: '//', '/' }}" class="vm-btn-primary">{{ 'services.book' | t }}</a>
+      {%- elsif viber != blank -%}
+        <a href="viber://chat?number={{ viber }}" class="vm-btn-primary">
+          {% render 'vigour-icons', name: 'viber' %}
+          <span>{{ 'mobile_bar.viber' | t }}</span>
+        </a>
+      {%- else -%}
+        {% assign d_book = routes.root_url | append: '/pages/booking' | replace: '//', '/' %}
+        <a href="{{ booking_link | default: d_book }}"
+           class="vm-btn-primary vm-book-service-btn"
+           data-service-name="{{ service_id | escape }}">
+          <span>{{ 'services.book' | t }}</span>
+          {% render 'vigour-icons', name: 'chevron-right' %}
+        </a>
+      {%- endif -%}
     </div>
   </div>
 </div>
