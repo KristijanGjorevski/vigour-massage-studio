@@ -53,6 +53,13 @@ name = "Category (do not translate)"
 type = "single_line_text_field"
 validations.choices = ["massage", "recovery", "therapy"]
 
+# The groups of the services page: neck & shoulders, back / partial body, full body, targeted therapy
+# (any area). Empty (the home visit) comes after the groups.
+[metaobjects.app.service.fields.body_area]
+name = "Body area (do not translate)"
+type = "single_line_text_field"
+validations.choices = ["neck", "partial", "full", "any"]
+
 [metaobjects.app.service.fields.badge]
 name = "Badge (do not translate)"
 type = "single_line_text_field"

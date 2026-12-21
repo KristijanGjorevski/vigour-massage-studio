@@ -19,15 +19,6 @@
       </p>
     </div>
 
-    {%- if block.settings.show_tabs -%}
-      <div class="vm-services-tabs">
-        <button type="button" class="vm-tab-btn active" data-category="all">{{ 'services.tab_all' | t }}</button>
-        <button type="button" class="vm-tab-btn" data-category="massage">{{ 'services.tab_massage' | t }}</button>
-        <button type="button" class="vm-tab-btn" data-category="recovery">{{ 'services.tab_recovery' | t }}</button>
-        <button type="button" class="vm-tab-btn" data-category="therapy">{{ 'services.tab_therapy' | t }}</button>
-      </div>
-    {%- endif -%}
-
     {%- liquid
       comment
         Treatments come from Shopify (Content → Metaobjects → Vigour treatment), translated in
@@ -40,66 +31,78 @@
         assign order = order | append: pos | append: ':' | append: s.system.handle | append: ','
       endfor
       assign order = order | split: ',' | sort
+
+      comment
+        The home page shows a few chosen treatments and a link to the services page; every other page
+        shows all of them, grouped by body area (field "Body area"), then the ones without a group
+        (the home visit).
+      endcomment
+      assign is_home = false
+      if template.name == 'index'
+        assign is_home = true
+      endif
+      assign groups = 'neck,partial,full,any' | split: ','
     -%}
 
-    <div class="vm-services-grid">
-      {%- for item in order -%}
-        {%- assign handle = item | split: ':' | last -%}
-        {%- for s in treatments -%}
-          {%- if s.system.handle == handle -%}
+    {%- if is_home -%}
+      {%- assign home_handles = block.settings.home_treatments | default: 'neck-shoulders,sports-full,recovery-partial' | remove: ' ' | split: ',' -%}
+      {%- capture cards -%}
+        {%- for handle in home_handles -%}
+          {%- assign s = metaobjects['$app:service'][handle] -%}
+          {%- if s != blank -%}{% render 'vigour-service-item', s: s, booking_link: block.settings.booking_link %}{%- endif -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+      <div class="vm-services-grid">{{ cards }}</div>
+    {%- else -%}
+      {%- assign all_groups = 'neck,partial,full,any,other' | split: ',' -%}
+      {%- for group in all_groups -%}
+        {%- capture cards -%}
+          {%- for item in order -%}
             {%- liquid
-              assign icon = 'spark'
-              if s.category.value != 'massage'
-                assign icon = 'shield'
-              endif
-              assign badge = blank
-              assign badge_style = blank
-              assign media_style = blank
-              assign pill_style = blank
-              case s.badge.value
-                when 'popular'
-                  assign badge = 'services.badge_popular' | t
-                when 'intense'
-                  assign badge = 'services.badge_intense' | t
-                  assign badge_style = 'background: var(--vm-green-deep); color: var(--vm-white);'
-                  assign media_style = 'background: linear-gradient(135deg, #192D29 0%, #243F3A 100%);'
-                when 'premium'
-                  assign badge = 'services.badge_premium' | t
-                  assign badge_style = 'background: var(--vm-gold); color: var(--vm-green-dark);'
-                  assign media_style = 'background: linear-gradient(135deg, #243F3A 0%, #192D29 100%);'
-                  assign pill_style = 'background: var(--vm-gold-soft); color: var(--vm-green-dark);'
-              endcase
-              assign viber = blank
-              if s.contact_only.value
-                assign viber = app.metafields.vigour.contact.value.viber_number | default: 'contact'
+              assign handle = item | split: ':' | last
+              assign s = metaobjects['$app:service'][handle]
+              assign area = s.body_area.value
+              assign show = false
+              if group == 'other'
+                unless groups contains area
+                  assign show = true
+                endunless
+              elsif area == group
+                assign show = true
               endif
             -%}
-            {% render 'service-card',
-              title: s.title.value,
-              variant: s.variant.value,
-              desc: s.description.value,
-              benefit: s.benefit.value,
-              category: s.category.value,
-              icon: icon,
-              badge: badge,
-              badge_style: badge_style,
-              media_style: media_style,
-              pill_style: pill_style,
-              clip: s.preview.value,
-              viber: viber,
-              minutes: s.minutes.value,
-              amount: s.price.value,
-              booking_link: block.settings.booking_link,
-              service_id: s.system.handle
-            %}
-          {%- endif -%}
-        {%- endfor -%}
-      {%- else -%}
-        {%- if request.design_mode -%}
-          <p>No treatments yet. Open the Vigour app once, or add them in Content → Metaobjects → Vigour treatment.</p>
+            {%- if show -%}{% render 'vigour-service-item', s: s, booking_link: block.settings.booking_link %}{%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- if cards != blank -%}
+          <div class="vm-services-group" data-group="{{ group }}">
+            {%- case group -%}
+              {%- when 'neck' -%}<h3 class="vm-services-group-title">{{ 'services.group_neck' | t }}</h3>
+              {%- when 'partial' -%}<h3 class="vm-services-group-title">{{ 'services.group_partial' | t }}</h3>
+              {%- when 'full' -%}<h3 class="vm-services-group-title">{{ 'services.group_full' | t }}</h3>
+              {%- when 'any' -%}<h3 class="vm-services-group-title">{{ 'services.group_any' | t }}</h3>
+            {%- endcase -%}
+            <div class="vm-services-grid">{{ cards }}</div>
+          </div>
         {%- endif -%}
       {%- endfor -%}
-    </div>
+    {%- endif -%}
+
+    {%- if treatments.size == 0 and request.design_mode -%}
+      <p>No treatments yet. Open the Vigour app once, or add them in Content → Metaobjects → Vigour treatment.</p>
+    {%- endif -%}
+
+    {%- if is_home and treatments.size > 0 -%}
+      {%- assign all_url = block.settings.all_link | default: '/pages/services' -%}
+      {%- unless all_url contains '://' -%}
+        {%- assign all_url = routes.root_url | append: all_url | replace: '//', '/' -%}
+      {%- endunless -%}
+      <div class="vm-services-more">
+        <a href="{{ all_url }}" class="vm-btn-secondary vm-services-more-btn">
+          {{ 'services.see_all' | t }} <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    {%- endif -%}
 
   </div>
 </section>
@@ -114,7 +117,8 @@
     {"type": "text", "id": "eyebrow", "label": "Eyebrow"},
     {"type": "text", "id": "heading", "label": "Heading"},
     {"type": "textarea", "id": "subheading", "label": "Subheading"},
-    {"type": "checkbox", "id": "show_tabs", "label": "Show category tabs", "default": true},
+    {"type": "text", "id": "home_treatments", "label": "Home page: treatments to show", "info": "Handles, comma-separated. Empty: neck-shoulders, sports-full, recovery-partial. Other pages show all treatments, grouped by body area."},
+    {"type": "text", "id": "all_link", "label": "Home page: link to all treatments", "info": "Empty: the services page (/pages/services)."},
     {"type": "text", "id": "booking_link", "label": "Booking link"}
   ]
 }

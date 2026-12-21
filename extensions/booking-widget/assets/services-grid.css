@@ -29,39 +29,26 @@
   line-height: 1.6;
 }
 
-/* Category Filter Tabs */
-.vm-services-tabs {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 40px;
-  flex-wrap: wrap;
+/* Groups by body area (services page) */
+.vm-services-group + .vm-services-group {
+  margin-top: 48px;
 }
 
-.vm-tab-btn {
-  padding: 10px 22px;
-  border-radius: var(--vm-radius-pill);
-  background: var(--vm-white);
-  border: 1.5px solid rgba(36, 63, 58, 0.15);
+.vm-services-group-title {
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--vm-border);
   font-family: var(--vm-font-heading);
+  font-size: 22.4px;
   font-weight: 600;
-  font-size: 14.4px;
-  color: var(--vm-text-secondary);
-  cursor: pointer;
-  transition: var(--vm-transition);
-}
-
-.vm-tab-btn:hover {
-  border-color: var(--vm-green-deep);
   color: var(--vm-green-deep);
 }
 
-.vm-tab-btn.active {
-  background: var(--vm-green-deep);
-  color: var(--vm-white);
-  border-color: var(--vm-green-deep);
-  box-shadow: 0 4px 12px rgba(36, 63, 58, 0.2);
+/* Home page: link to all treatments */
+.vm-services-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 36px;
 }
 
 /* Services Grid */

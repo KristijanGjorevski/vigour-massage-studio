@@ -13,6 +13,8 @@
 /** The tabs of the services section: the price list's sections 01, 02 and 03. */
 export type ServiceCategory = "massage" | "recovery" | "therapy";
 export type ServiceBadge = "popular" | "intense" | "premium";
+/** The group on the services page: neck & shoulders, back / partial body, full body, or targeted therapy (any area). */
+export type BodyArea = "neck" | "partial" | "full" | "any";
 
 type Texts = { title: string; variant: string; description: string; benefit: string };
 
@@ -22,6 +24,8 @@ export interface DefaultService {
   minutes: number;
   price: number; // MKD
   category: ServiceCategory;
+  /** Empty for the home visit: it comes after the groups. */
+  bodyArea?: BodyArea;
   badge?: ServiceBadge;
   /** Booked by Viber or phone, not online (the home visit): the card shows Viber, the booking form leaves it out. */
   contactOnly?: boolean;
@@ -46,6 +50,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 30,
     price: 900,
     category: "massage",
+    bodyArea: "neck",
     position: 1,
     mk: {
       title: "Масажа на врат и рамена",
@@ -68,6 +73,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 45,
     price: 1000,
     category: "massage",
+    bodyArea: "partial",
     position: 2,
     mk: {
       title: "Релакс масажа",
@@ -90,6 +96,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 60,
     price: 1500,
     category: "massage",
+    bodyArea: "full",
     badge: "popular",
     position: 3,
     mk: {
@@ -113,6 +120,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 45,
     price: 1300,
     category: "massage",
+    bodyArea: "partial",
     position: 4,
     mk: {
       title: "Длабинска масажа",
@@ -135,6 +143,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 60,
     price: 1800,
     category: "massage",
+    bodyArea: "full",
     badge: "intense",
     position: 5,
     mk: {
@@ -158,6 +167,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 75,
     price: 2500,
     category: "massage",
+    bodyArea: "full",
     badge: "premium",
     position: 6,
     mk: {
@@ -181,6 +191,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 90,
     price: 3000,
     category: "massage",
+    bodyArea: "full",
     badge: "premium",
     position: 7,
     mk: {
@@ -205,6 +216,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 50,
     price: 1500,
     category: "recovery",
+    bodyArea: "neck",
     position: 8,
     mk: { title: "Регенеративен третман", variant: "Врат и рамена", description: recoveryNeck.mk, benefit: "Прилагоден на вас" },
     en: { title: "Recovery Treatment", variant: "Neck & shoulders", description: recoveryNeck.en, benefit: "Tailored to you" },
@@ -215,6 +227,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 65,
     price: 2000,
     category: "recovery",
+    bodyArea: "partial",
     position: 9,
     mk: { title: "Регенеративен третман", variant: "Парцијално тело", description: recoveryPartial.mk, benefit: "Прилагоден на вас" },
     en: { title: "Recovery Treatment", variant: "Partial body", description: recoveryPartial.en, benefit: "Tailored to you" },
@@ -225,6 +238,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 80,
     price: 2500,
     category: "recovery",
+    bodyArea: "full",
     position: 10,
     mk: { title: "Регенеративен третман", variant: "Цело тело", description: recoveryFull.mk, benefit: "Прилагоден на вас" },
     en: { title: "Recovery Treatment", variant: "Full body", description: recoveryFull.en, benefit: "Tailored to you" },
@@ -236,6 +250,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 25,
     price: 600,
     category: "therapy",
+    bodyArea: "any",
     position: 11,
     mk: {
       title: "Електростимулација",
@@ -256,6 +271,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 25,
     price: 700,
     category: "therapy",
+    bodyArea: "any",
     position: 12,
     mk: {
       title: "Терапија со вендузи",
@@ -276,6 +292,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 25,
     price: 800,
     category: "therapy",
+    bodyArea: "any",
     position: 13,
     mk: {
       title: "Акупунктура",
@@ -296,6 +313,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 25,
     price: 900,
     category: "therapy",
+    bodyArea: "any",
     position: 14,
     mk: {
       title: "Киропрактичен третман",
@@ -316,6 +334,7 @@ export const DEFAULT_SERVICES: DefaultService[] = [
     minutes: 25,
     price: 1000,
     category: "therapy",
+    bodyArea: "any",
     position: 15,
     mk: {
       title: "Електроакупунктура",
