@@ -106,8 +106,26 @@ function dayBounds(dateStr: string): Interval {
   };
 }
 
-/** Busy intervals for a range: confirmed DB appointments + Google Calendar busy blocks. */
-async function getBusy(shop: string, range: Interval): Promise<Interval[]> {
+/** A booking being moved: its own time is not busy for itself. */
+export type OwnBooking = { id: string; start: Date; end: Date };
+
+/** `busy` minus `cut`: 0, 1 or 2 pieces. */
+function subtract(busy: Interval, cut: Interval): Interval[] {
+  if (!overlaps(busy, cut)) return [busy];
+  const pieces: Interval[] = [];
+  if (busy.start < cut.start) pieces.push({ start: busy.start, end: cut.start });
+  if (cut.end < busy.end) pieces.push({ start: cut.end, end: busy.end });
+  return pieces;
+}
+
+/**
+ * Busy intervals for a range: confirmed DB appointments + Google Calendar busy blocks.
+ * With `own` (rescheduling), that booking's row is skipped and its time is cut out of the Google blocks:
+ * FreeBusy gives no event ids and merges touching events, so its own event can't be skipped by id.
+ * (Another Google event at exactly the same time as the booking would be cut out too; that time was
+ * already double-booked.)
+ */
+async function getBusy(shop: string, range: Interval, own?: OwnBooking): Promise<Interval[]> {
   const [appointments, gcal] = await Promise.all([
     prisma.appointment.findMany({
       where: {
@@ -115,6 +133,7 @@ async function getBusy(shop: string, range: Interval): Promise<Interval[]> {
         status: { in: ["confirmed", "pending"] },
         startTime: { lt: range.end },
         endTime: { gt: range.start },
+        ...(own ? { id: { not: own.id } } : {}),
       },
       select: { startTime: true, endTime: true },
     }),
@@ -123,13 +142,13 @@ async function getBusy(shop: string, range: Interval): Promise<Interval[]> {
 
   return [
     ...appointments.map((a) => ({ start: a.startTime, end: a.endTime })),
-    ...gcal,
+    ...(own ? gcal.flatMap((b) => subtract(b, own)) : gcal),
   ];
 }
 
 /**
  * Slots on a studio-local date where a treatment of `durationMin` fits
- * without overlapping any appointment or Google Calendar event.
+ * without overlapping any appointment or Google Calendar event (other than `own`, the booking being moved).
  */
 export async function getAvailableSlots(
   shop: string,
@@ -137,11 +156,12 @@ export async function getAvailableSlots(
   dateStr: string,
   durationMin: number,
   now = new Date(),
+  own?: OwnBooking,
 ): Promise<string[]> {
   const starts = slotStarts(hours, dateStr, durationMin);
   if (starts.length === 0) return [];
   const earliest = new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000);
-  const busy = await getBusy(shop, dayBounds(dateStr));
+  const busy = await getBusy(shop, dayBounds(dateStr), own);
 
   return starts.filter((slot) => {
     const start = studioTimeToUtc(dateStr, slot);

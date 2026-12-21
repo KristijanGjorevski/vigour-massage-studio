@@ -7,8 +7,10 @@ import prisma from "../db.server";
 import { getActiveServices, syncServices } from "../services/serviceCatalog.server";
 import { ensureSeedContent } from "../services/seedContent.server";
 import { deleteGoogleCalendarEvent, getCalendarLink } from "../services/googleCalendar.server";
-import { sendCancellationNotice } from "../services/bookingEmails.server";
+import { sendCancellationNotice, sendRescheduleNotice } from "../services/bookingEmails.server";
 import { mailConfigured } from "../services/mailer.server";
+import { rescheduleBooking, rescheduleWindow } from "../services/reschedule.server";
+import { RescheduleDialog, RESCHEDULE_MODAL_ID, type Moving, type RescheduleChoice } from "../components/RescheduleDialog";
 
 const ALLOWED_STATUSES = ["confirmed", "completed", "cancelled"];
 
@@ -32,7 +34,11 @@ function studioDateParts(date: Date) {
   );
   const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return { date: `${WEEKDAYS_MK[weekday]}, ${d} ${MONTHS_MK[m - 1]} ${y}`, time: `${parts.hour}:${parts.minute}` };
+  return {
+    date: `${WEEKDAYS_MK[weekday]}, ${d} ${MONTHS_MK[m - 1]} ${y}`,
+    time: `${parts.hour}:${parts.minute}`,
+    iso: `${parts.year}-${parts.month}-${parts.day}`,
+  };
 }
 
 /** 1300 → "1.300 ден." */
@@ -53,6 +59,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   // Google Calendar the bookings go to (set on the "Календар" page)
   const calendarLink = await getCalendarLink(shop);
+  // Dates the "Презакажи" calendar offers (opening hours from Shopify)
+  const reschedule = await rescheduleWindow(shop, admin);
 
   const appointments = await prisma.appointment.findMany({
     where: { shop },
@@ -81,6 +89,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       serviceDetail: `${a.service?.duration ?? 60} мин · ${formatMKD(listPrice)}`,
       date: when.date,
       time: when.time,
+      dateIso: when.iso,
+      minutes: Math.round((a.endTime.getTime() - a.startTime.getTime()) / 60_000),
       payment: a.paymentMethod === "card" ? "Картичка (−5%)" : a.paymentMethod === "cash" ? "Во студиото" : "—",
       promoCode: a.promoCode,
       toPay: a.totalPrice != null ? formatMKD(a.totalPrice) : null,
@@ -92,6 +102,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     services: services.map((s) => ({ id: s.id, name: s.name, duration: s.duration, price: formatMKD(s.price) })),
     rows,
+    reschedule,
     isGoogleConnected: !!calendarLink,
     // E-mails to clients are set up in .env (a test inbox in development)
     mailReady: mailConfigured(),
@@ -152,6 +163,29 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionRes
     return { success: true, message: newStatus === "completed" ? "Терминот е означен како завршен." : "Статусот е променет." };
   }
 
+  if (intent === "reschedule") {
+    const moved = await rescheduleBooking(
+      shop,
+      admin,
+      appointment,
+      String(formData.get("date") || ""),
+      String(formData.get("time") || ""),
+    );
+    if (!moved.ok) return { success: false, error: moved.error };
+    let message = "Терминот е презакажан.";
+    if (moved.calendar === "failed") message += " Не успеав да го преместам во Google Calendar: поправете го таму рачно.";
+    if (formData.get("notify") === "1" && moved.booking.service) {
+      const mail = await sendRescheduleNotice(
+        admin,
+        { ...moved.booking, service: moved.booking.service },
+        moved.previousStart,
+        String(formData.get("reason") || ""),
+      );
+      message += mail.sent ? " Клиентот е известен по е-пошта." : " Е-поштата до клиентот не е испратена.";
+    }
+    return { success: true, message };
+  }
+
   if (intent === "delete_appointment") {
     const eventRemoved = appointment.status === "confirmed" ? await removeEvent() : true;
     await prisma.appointment.delete({ where: { id: appointment.id } });
@@ -170,10 +204,11 @@ const STATUS_BADGE = {
 type Pending = { id: string; intent: "cancel" | "delete"; name: string; email: string; when: string };
 
 export default function VigourDashboard() {
-  const { services, rows, isGoogleConnected, calendarName, mailReady, metrics } = useLoaderData<typeof loader>();
+  const { services, rows, reschedule, isGoogleConnected, calendarName, mailReady, metrics } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<ActionResult>();
   const shopify = useAppBridge();
   const [pending, setPending] = useState<Pending | null>(null);
+  const [moving, setMoving] = useState<Moving | null>(null);
   const modalForm = useRef<HTMLFormElement>(null);
   const busyId = fetcher.state !== "idle" ? String(fetcher.formData?.get("appointmentId") || "") : null;
 
@@ -184,6 +219,21 @@ export default function VigourDashboard() {
 
   const setStatus = (appointmentId: string, status: string) =>
     fetcher.submit({ intent: "update_status", appointmentId, status }, { method: "POST" });
+
+  const confirmMove = (choice: RescheduleChoice) => {
+    if (!moving) return;
+    fetcher.submit(
+      {
+        intent: "reschedule",
+        appointmentId: moving.id,
+        date: choice.date,
+        time: choice.time,
+        notify: choice.notify ? "1" : "",
+        reason: choice.reason,
+      },
+      { method: "POST" },
+    );
+  };
 
   const confirmPending = () => {
     if (!pending) return;
@@ -299,6 +349,24 @@ export default function VigourDashboard() {
                               Заврши
                             </s-button>
                             <s-button
+                              commandFor={RESCHEDULE_MODAL_ID}
+                              command="--show"
+                              disabled={busy}
+                              onClick={() =>
+                                setMoving({
+                                  id: r.id,
+                                  name: r.customerName,
+                                  email: r.customerEmail,
+                                  when: `${r.date} во ${r.time}`,
+                                  date: r.dateIso,
+                                  time: r.time,
+                                  minutes: r.minutes,
+                                })
+                              }
+                            >
+                              Презакажи
+                            </s-button>
+                            <s-button
                               tone="critical"
                               commandFor="confirm-modal"
                               command="--show"
@@ -348,6 +416,8 @@ export default function VigourDashboard() {
         </s-stack>
       </s-section>
 
+      <RescheduleDialog moving={moving} window={reschedule} mailReady={mailReady} onConfirm={confirmMove} />
+
       <s-modal
         id="confirm-modal"
         heading={pending?.intent === "delete" ? "Избриши го терминот?" : "Откажи го терминот?"}
@@ -367,7 +437,6 @@ export default function VigourDashboard() {
                   <s-checkbox
                     name="notify"
                     value="1"
-                    defaultChecked
                     label="Испрати е-пошта до клиентот"
                     details={pending.email}
                   ></s-checkbox>
