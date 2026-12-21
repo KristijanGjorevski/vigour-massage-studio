@@ -398,7 +398,7 @@ new clients.
   (the "Календар" page replaces the first; the second was out of date).
 - [x] **E-mails to the client** (2026-12-09). A confirmation right after booking (treatment, date, time, payment, amount,
   address, Google Maps button, phone/Viber to change), and a notice when the studio cancels: the dashboard's cancel dialog
-  has "Испрати е-пошта до клиентот" (on by default) and an optional reason the client sees, plus a "book a new time"
+  has "Испрати е-пошта до клиентот" (off by default since 2026-12-21: the studio phones the client first) and an optional reason the client sees, plus a "book a new time"
   button. Each e-mail is in the language of the page the booking was made on (new `Appointment.locale`; English treatment
   names from Translate & Adapt); the studio name, site address and contact come from Shopify. Sending
   (`app/services/mailer.server.ts`, nodemailer) is off unless `.env` sets it: `MAIL_TEST_INBOX=1` = Ethereal fake inbox
@@ -411,9 +411,10 @@ new clients.
   (`/app/reschedule-slots`). The booking's own current time counts as free (its Google busy time is cut out, because
   FreeBusy gives no event ids). Saving re-checks the time, guards against a booking made at the same moment, keeps the
   booking's length, treatment, price and payment, and moves its Google event (same event; a new one if it was deleted).
-  Optional e-mail to the client in their language with the old and new time and an optional message
+  Optional e-mail (box unticked by default) to the client in their language with the old and new time and an optional message
   (`sendRescheduleNotice`). Tested on a copy of the local database with a fake Shopify (17/17) and the e-mail in MK and EN
-  through the fake inbox. Not yet tried in the real dashboard.
+  through the fake inbox. Tried in the real dashboard on 2026-12-21: the same Google event moved, the old time freed up,
+  the e-mail arrived.
 - [ ] 9.4 Accounts in the client's name: store ownership transferred at launch (developer stays a collaborator), store contact
   e-mail, Google Calendar, card payment merchant account, Google Business Profile.
 
