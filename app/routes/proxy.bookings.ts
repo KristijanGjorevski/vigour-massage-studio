@@ -7,13 +7,6 @@
  */
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import prisma from "../db.server";
-import {
-  FIRST_VISIT_CODE,
-  isFirstVisit,
-  normalizePromoCode,
-  parsePaymentMethod,
-  priceBooking,
-} from "../services/bookingPayment.server";
 import { sendBookingConfirmation } from "../services/bookingEmails.server";
 import { createGoogleCalendarEvent } from "../services/googleCalendar.server";
 import { getOpeningHours } from "../services/openingHours.server";
@@ -47,12 +40,9 @@ function json(body: unknown, status = 200) {
 const ERRORS = {
   Missing: "Недостасуваат задолжителни податоци за резервација.",
   Invalid: "Проверете ги внесените податоци (име, е-пошта, телефон).",
-  Payment: "Изберете начин на плаќање.",
-  PromoInvalid: "Промо-кодот не е валиден.",
   BadDate: "Невалиден датум или термин.",
   DateRange: "Термините можат да се резервираат до 60 дена однапред.",
   ServiceGone: "Избраниот третман не постои. Освежете ја страната и обидете се повторно.",
-  PromoUsed: `Кодот ${FIRST_VISIT_CODE} важи само за прв термин. Избришете го кодот и обидете се повторно.`,
   Taken: "Овој термин е веќе зафатен. Ве молиме изберете друг час.",
   Server: "Грешка при процесирање на резервацијата. Обидете се повторно.",
 } as const;
@@ -120,9 +110,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const customerEmail = typeof body?.customerEmail === "string" ? body.customerEmail.trim() : "";
     const customerPhone = typeof body?.customerPhone === "string" ? body.customerPhone.trim() : "";
     const notes = typeof body?.notes === "string" ? body.notes.trim() : "";
-    // Older cached copies of the form don't send a payment choice: treat that as paying in the studio
-    const paymentMethod = body?.paymentMethod == null ? "cash" : parsePaymentMethod(body.paymentMethod);
-    const promoCode = normalizePromoCode(body?.promoCode);
+    // Payment is in cash at the studio, at the list price. A payment choice or promo code sent by an older
+    // cached copy of the form is ignored.
     // Language of the page the booking was made on, for the e-mails to the client
     const locale = body?.locale === "en" ? "en" : "mk";
 
@@ -140,13 +129,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return fail("Invalid", 400);
     }
 
-    if (!paymentMethod) {
-      return fail("Payment", 400);
-    }
-    if (promoCode && promoCode !== FIRST_VISIT_CODE) {
-      return fail("PromoInvalid", 400);
-    }
-
     if (!isValidDateStr(date) || !isValidTimeStr(timeSlot)) {
       return fail("BadDate", 400);
     }
@@ -161,12 +143,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (!service) {
       return fail("ServiceGone", 400);
     }
-
-    const usesFirstVisitCode = promoCode === FIRST_VISIT_CODE;
-    if (usesFirstVisitCode && !(await isFirstVisit(shop, customerEmail))) {
-      return fail("PromoUsed", 400);
-    }
-    const price = priceBooking(service.price, paymentMethod, usesFirstVisitCode);
 
     // Re-check availability (DB + Google Calendar) at booking time
     // Only start times inside today's opening hours are free slots
@@ -202,10 +178,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           startTime,
           endTime,
           status: "confirmed",
-          paymentMethod,
-          promoCode: usesFirstVisitCode ? FIRST_VISIT_CODE : null,
-          listPrice: price.listPrice,
-          totalPrice: price.total,
+          paymentMethod: "cash",
+          listPrice: service.price,
+          totalPrice: service.price,
           locale,
         },
         include: { service: true },
@@ -226,9 +201,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       serviceName: service.name,
       startTime,
       endTime,
-      paymentMethod,
-      promoCode: appointment.promoCode,
-      totalPrice: price.total,
+      totalPrice: service.price,
       location: contact?.address_mk,
     });
     if (googleEventId) {
@@ -246,13 +219,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       {
         success: true,
         message: "Терминот е успешно потврден!",
-        payment: {
-          method: paymentMethod,
-          promoCode: appointment.promoCode,
-          listPrice: price.listPrice,
-          discount: price.discount,
-          total: price.total,
-        },
+        payment: { method: "cash", total: service.price },
         appointment: { ...appointment, googleEventId },
       },
       201,

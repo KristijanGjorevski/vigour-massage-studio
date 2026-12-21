@@ -202,46 +202,11 @@
   border-top: 1px solid #eeebe3;
 }
 
-.najdo-payment-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.najdo-payment-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
-  border: 1.5px solid #e0ded8;
-  border-radius: 12px;
-  background: #faf9f6;
-  cursor: pointer;
-}
-
-.najdo-payment-option:has(input:checked) {
-  border-color: var(--nj-primary, #243F3A);
-  background: rgba(47, 90, 81, 0.07);
-}
-
-.najdo-payment-option strong,
-.najdo-payment-option small {
-  display: block;
-}
-
-.najdo-payment-option small {
-  margin-top: 3px;
-  color: #666;
-  line-height: 1.35;
-}
-
-.najdo-promo {
-  display: grid;
-  gap: 6px;
+.najdo-payment-note {
+  margin: 0;
   color: #555;
-  font-size: 13.6px;
-  font-weight: 600;
+  font-size: 14.4px;
+  line-height: 1.45;
 }
 
 .najdo-booking-summary {
@@ -272,8 +237,7 @@
   line-height: 1.35;
 }
 
-.najdo-summary-details,
-.najdo-summary-payment {
+.najdo-summary-details {
   color: #555;
   font-size: 13.6px;
 }
@@ -285,12 +249,6 @@
 
 .najdo-summary-total:empty {
   display: none;
-}
-
-@media (max-width: 600px) {
-  .najdo-payment-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .najdo-field.full-width {

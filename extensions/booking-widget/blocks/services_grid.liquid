@@ -101,15 +101,6 @@
       {%- endfor -%}
     </div>
 
-    {%- if block.settings.show_card_discount -%}
-      <div class="vm-services-notice-bar">
-        {% render 'vigour-icons', name: 'tag' %}
-        <span>
-          {{ 'services.discount_notice_html' | t }}
-        </span>
-      </div>
-    {%- endif -%}
-
   </div>
 </section>
 
@@ -124,7 +115,6 @@
     {"type": "text", "id": "heading", "label": "Heading"},
     {"type": "textarea", "id": "subheading", "label": "Subheading"},
     {"type": "checkbox", "id": "show_tabs", "label": "Show category tabs", "default": true},
-    {"type": "checkbox", "id": "show_card_discount", "label": "Show card discount bar", "default": true},
     {"type": "text", "id": "booking_link", "label": "Booking link"}
   ]
 }

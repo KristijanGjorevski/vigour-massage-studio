@@ -7,7 +7,6 @@
   viber: booked by Viber, not online (home visit): the number, or 'contact' for the contact page.
 {%- endcomment -%}
 {%- capture price_text -%}{% render 'vigour-price', amount: amount %}{%- endcapture -%}
-{%- assign card_amount = amount | times: 95 | divided_by: 100 | floor -%}
 <div class="vm-service-card" data-category="{{ category }}">
   <div class="vm-service-media">
     {%- if badge != blank -%}
@@ -41,7 +40,6 @@
     <div class="vm-service-footer">
       <div class="vm-service-price-wrap">
         <span class="vm-service-price">{{ price_text }}</span>
-        <span class="vm-service-discount-tag">💳 {% render 'vigour-price', amount: card_amount, key: 'services.card_price' %}</span>
       </div>
       {%- if viber == 'contact' -%}
         <a href="{{ routes.root_url | append: '/pages/contact' | replace: '//', '/' }}" class="vm-btn-primary">{{ 'services.book' | t }}</a>
