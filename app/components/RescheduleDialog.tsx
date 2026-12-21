@@ -122,7 +122,6 @@ export function RescheduleDialog({
               <s-checkbox
                 name="notify"
                 value="1"
-                defaultChecked
                 label="Испрати е-пошта до клиентот со новиот термин"
                 details={moving?.email}
               ></s-checkbox>

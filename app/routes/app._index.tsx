@@ -437,7 +437,6 @@ export default function VigourDashboard() {
                   <s-checkbox
                     name="notify"
                     value="1"
-                    defaultChecked
                     label="Испрати е-пошта до клиентот"
                     details={pending.email}
                   ></s-checkbox>
