@@ -2,7 +2,7 @@
  * Rescheduling ("презакажување") a confirmed booking from the dashboard: the free times on a day for that
  * booking, and moving it there. Same rules as the booking form (opening hours, 60 days ahead, no overlap with
  * other bookings or with busy time in Google Calendar); the booking's own current time counts as free.
- * The booking keeps its length, treatment, price and payment; its Google Calendar event moves with it.
+ * The booking keeps its length, treatment and price; its Google Calendar event moves with it.
  */
 import type { Appointment, Service } from "@prisma/client";
 import prisma from "../db.server";
@@ -117,8 +117,6 @@ export async function rescheduleBooking(
       serviceName: moved.service?.name || "Масажен третман",
       startTime,
       endTime,
-      paymentMethod: moved.paymentMethod,
-      promoCode: moved.promoCode,
       totalPrice: moved.totalPrice,
       location: contact?.address_mk,
     });

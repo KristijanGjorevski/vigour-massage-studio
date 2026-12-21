@@ -21,16 +21,6 @@
     ));
   }
 
-  // Same rules as the server (app/services/bookingPayment.server.ts), which has the final say:
-  // card 5% off, first-visit code PRVPAT another 10% off
-  const FIRST_VISIT_CODE = "PRVPAT";
-  function bookingTotal(price, method, promoCode) {
-    let total = price;
-    if (method === "card") total *= 0.95;
-    if (promoCode === FIRST_VISIT_CODE) total *= 0.9;
-    return Math.round(total);
-  }
-
   function initBookingWidgets() {
     const containers = document.querySelectorAll(".najdo-booking-container");
 
@@ -73,9 +63,7 @@
       const retryBtn = container.querySelector(".najdo-retry-btn");
       const summaryService = container.querySelector(".najdo-summary-service");
       const summaryDetails = container.querySelector(".najdo-summary-details");
-      const summaryPayment = container.querySelector(".najdo-summary-payment");
       const summaryTotal = container.querySelector(".najdo-summary-total");
-      const promoInput = container.querySelector('input[name="promoCode"]');
 
       let servicesList = [];
 
@@ -207,11 +195,10 @@
       }
 
       function updateSummary() {
-        if (!summaryService || !summaryDetails || !summaryPayment) return;
+        if (!summaryService || !summaryDetails) return;
         const currentService = servicesList.find((s) => s.id === (serviceSelect ? serviceSelect.value : ""));
         const date = dateInput ? dateInput.value : "";
         const time = selectedSlotInput ? selectedSlotInput.value : "";
-        const payment = form ? form.querySelector('input[name="paymentMethod"]:checked') : null;
 
         summaryService.textContent = currentService
           ? `${label(currentService)} — ${formatPrice(currentService.price)}`
@@ -219,23 +206,13 @@
         summaryDetails.textContent = date
           ? `${date}${time ? ` · ${time}` : ""}`
           : (t.summaryPickDate || "");
-        summaryPayment.textContent = payment?.value === "card"
-          ? (t.summaryPayCard || "")
-          : (t.summaryPayStudio || "");
 
         if (!summaryTotal) return;
-        const promoCode = promoInput ? promoInput.value.trim().toUpperCase() : "";
         if (!currentService) {
           summaryTotal.textContent = "";
           return;
         }
-        const total = bookingTotal(currentService.price, payment?.value, promoCode);
-        let text = (t.summaryTotal || "[amount]").replace("[amount]", formatPrice(total));
-        if (total !== Math.round(currentService.price)) {
-          text += " " + (t.summaryInsteadOf || "").replace("[amount]", formatPrice(currentService.price));
-        }
-        if (promoCode === FIRST_VISIT_CODE) text += " · " + (t.summaryPromo || "");
-        summaryTotal.textContent = text.trim();
+        summaryTotal.textContent = (t.summaryTotal || "[amount]").replace("[amount]", formatPrice(currentService.price));
       }
 
       async function fetchSlotsForDate(date) {
@@ -304,13 +281,6 @@
         });
       }
 
-      if (form) {
-        form.addEventListener("change", (event) => {
-          if (event.target.name === "paymentMethod") updateSummary();
-        });
-        if (promoInput) promoInput.addEventListener("input", updateSummary);
-      }
-
       // Listen for custom event from services grid or pain map
       window.addEventListener('vigour:select-service', (e) => {
         if (e.detail && e.detail.serviceName) {
@@ -349,8 +319,6 @@
           const customerEmailInput = form.querySelector('input[name="customerEmail"]');
           const customerPhoneInput = form.querySelector('input[name="customerPhone"]');
           const notesInput = form.querySelector('textarea[name="notes"]');
-          const paymentMethodInput = form.querySelector('input[name="paymentMethod"]:checked');
-          const promoCodeInput = form.querySelector('input[name="promoCode"]');
 
           const formData = {
             serviceId: serviceSelect ? serviceSelect.value : '',
@@ -360,8 +328,6 @@
             notes: notesInput ? notesInput.value.trim() : '',
             date: dateInput ? dateInput.value : '',
             timeSlot: selectedSlotInput.value,
-            paymentMethod: paymentMethodInput ? paymentMethodInput.value : 'cash',
-            promoCode: promoCodeInput ? promoCodeInput.value.trim().toUpperCase() : '',
             locale: container.dataset.locale || '', // the language of the e-mails to the client
           };
 
@@ -394,11 +360,8 @@
 
             if (receiptBox) {
               const payment = result.payment || {};
-              const paidByCard = payment.method === "card";
-              const paymentText = (paidByCard ? t.receiptPayCard : t.receiptPayStudio) || "";
-              const promoText = payment.promoCode ? ` · ${escapeHtml(payment.promoCode)} ${t.receiptPromo || ""}` : "";
               const totalRow = typeof payment.total === "number"
-                ? `<div><strong>${t.receiptTotal}</strong> ${formatPrice(payment.total)}${payment.discount ? ` <s style="color:#888;">${formatPrice(payment.listPrice)}</s>` : ""}</div>`
+                ? `<div><strong>${t.receiptTotal}</strong> ${formatPrice(payment.total)}</div>`
                 : "";
               receiptBox.innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:8px; line-height:1.5;">
@@ -407,11 +370,11 @@
                   <div><strong>${t.receiptDatetime}</strong> ${escapeHtml(t.receiptDatetimeValue.replace("[date]", formData.date).replace("[time]", formData.timeSlot))}</div>
                   <div><strong>${t.receiptEmail}</strong> ${escapeHtml(formData.customerEmail)}</div>
                   ${formData.customerPhone ? `<div><strong>${t.receiptPhone}</strong> ${escapeHtml(formData.customerPhone)}</div>` : ""}
-                  <div><strong>${t.receiptPayment}</strong> ${paymentText}${promoText}</div>
+                  <div><strong>${t.receiptPayment}</strong> ${t.receiptPayStudio || ""}</div>
                   ${totalRow}
                   <div><strong>${t.receiptStatus}</strong> <span style="color: #2E7D32; font-weight: 700;">${t.receiptConfirmed}</span></div>
                   <div style="margin-top:12px; padding:10px 14px; background: rgba(46,125,50,0.1); border-radius:8px; font-size:14.08px; color:#1B5E20;">
-                    ${paidByCard ? t.receiptNoteCard : t.receiptNoteStudio}
+                    ${t.receiptNoteStudio}
                   </div>
                 </div>
               `;

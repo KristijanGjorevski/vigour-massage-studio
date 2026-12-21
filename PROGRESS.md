@@ -212,6 +212,7 @@ Each phase is done in order, on its own git branch. Tick a step when it's done.
 - [x] 3.7 Reviews carousel
   - Added a clear Google rating summary beside the review section heading; placeholders remain marked for replacement with real reviews.
 - [x] 3.8 First-visit offer band (code PRVPAT)
+  - **Removed on 2026-12-21** (block deleted): see Phase 11.
   - Existing offer band is aligned with the prototype's house-green CTA band, promo code, booking and Viber actions.
 - [x] 3.9 Contact: hours table, open-now pill, map, message form, FAQ
   - Added live Skopje open/closed status, Shopify contact-form fields and five FAQ items alongside the existing map and Viber-first channels.
@@ -226,6 +227,7 @@ Each phase is done in order, on its own git branch. Tick a step when it's done.
   - Native date selection is limited to today through 60 days ahead and slots refresh for the chosen treatment duration.
 - [x] 4.5 Step 3: your details
 - [x] 4.6 Step 4: payment choice (card −5% or in studio) + PRVPAT −10% for first visits
+  - **Replaced on 2026-12-21** by cash only, no discounts: see Phase 11.
   - Added card/in-studio choices and PRVPAT capture; server returns the selected payment and discount.
   - Finished 2026-12-03 (the first version only echoed the choice back and saved nothing):
     - Each appointment stores `paymentMethod` (`card` / `cash`, empty for older bookings), `promoCode`, `listPrice` and `totalPrice`
@@ -448,6 +450,24 @@ new app page; the massage clips are silent previews on the cards, never paid con
 - [ ] Still mention sports or foot massage (content in Shopify, change in admin): the 4 sample reviews, and the programs'
   studio notes ("+ 3 спортски масажи на грб"). Texts typed into block settings in the theme editor override the new defaults.
 - Known: the hero's next-slot card uses the shortest treatment, now 25 min, so it can show a time a 60-min massage would not fit.
+
+#### Phase 11: Cash only, no discounts (2026-12-21, branch `feat/cash-only-bookings`)
+
+Decided with the developer on 2026-12-21: for now Darko takes cash only, so the 5% card discount, the PRVPAT first-visit
+code and the "first treatment 10% cheaper" section are gone.
+
+- [x] Booking form: no card/cash choice and no promo field; one line says payment is in cash at the studio. The summary and
+  the receipt show the list price. The "5% off by card" notices on the form and under the services cards, and the card price
+  on each service card, are gone (with the services block's "Show card discount bar" setting).
+- [x] Server (`proxy.bookings.ts`): every booking is stored as `paymentMethod: "cash"` at the list price
+  (`listPrice` = `totalPrice`). A payment choice or code sent by an older cached form is ignored.
+  `app/services/bookingPayment.server.ts` is deleted. The appointment columns stay for older bookings (no migration).
+- [x] Calendar event, e-mails and dashboard say "во готово во студиото" and show the amount; no card or PRVPAT lines.
+- [x] Block `prvpat_offer` and `prvpat-offer.css` deleted, with the `offer.*` texts. Texts that mentioned card payment or 5%
+  (hero, how it works, FAQ 2, footer) now say cash at the studio. mk.json 14.8 → 13.6 KB, Liquid 95.8 → 91.9 KB.
+- Note: `shopify app dev` keeps a deleted block in the preview until it restarts (it then showed "Translation missing").
+- Tested: type-check, lint, build, Theme Check (28 files), limits script; storefront pages have no discount text; a booking
+  sent with "card" + PRVPAT was stored as cash at 1.300 ден., with the cash line in the Google event and the e-mail.
 
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).

@@ -17,8 +17,6 @@ export type BookingForEmail = {
   startTime: Date;
   endTime: Date;
   locale?: string | null;
-  paymentMethod?: string | null;
-  promoCode?: string | null;
   totalPrice?: number | null;
   service: { name: string; key?: string | null; duration: number };
 };
@@ -133,9 +131,7 @@ const T = {
     address: "Адреса",
     openMap: "Отвори во Google Maps",
     minutes: (n: number) => `${n} мин`,
-    payCard: "Со картичка во студиото (−5%)",
-    payStudio: "Во студиото",
-    promo: (code: string) => `${code} (−10% прв термин)`,
+    payStudio: "Во готово, во студиото",
     change: "Ако треба да го промените или откажете терминот, јавете ни се на",
     questions: "За прашања, јавете ни се на",
     viber: "или пишете ни на Viber",
@@ -162,9 +158,7 @@ const T = {
     address: "Address",
     openMap: "Open in Google Maps",
     minutes: (n: number) => `${n} min`,
-    payCard: "By card in the studio (−5%)",
-    payStudio: "In the studio",
-    promo: (code: string) => `${code} (−10% first visit)`,
+    payStudio: "In cash, at the studio",
     change: "If you need to change or cancel your booking, call us on",
     questions: "For any questions, call us on",
     viber: "or message us on Viber",
@@ -229,8 +223,6 @@ function contactLine(lang: Lang, studio: Studio, lead: "change" | "questions") {
 function bookingRows(booking: BookingForEmail, lang: Lang, studio: Studio, serviceName: string) {
   const t = T[lang];
   const when = formatWhen(booking.startTime, lang);
-  const payment =
-    (booking.paymentMethod === "card" ? t.payCard : t.payStudio) + (booking.promoCode ? ` · ${t.promo(booking.promoCode)}` : "");
   const address = lang === "en" ? studio.contact?.address_en || studio.contact?.address_mk : studio.contact?.address_mk;
   const minutes = Math.round((booking.endTime.getTime() - booking.startTime.getTime()) / 60_000) || booking.service.duration;
 
@@ -238,7 +230,7 @@ function bookingRows(booking: BookingForEmail, lang: Lang, studio: Studio, servi
     [t.treatment, `${serviceName} (${t.minutes(minutes)})`],
     [t.date, when.date],
     [t.time, when.time],
-    [t.payment, payment],
+    [t.payment, t.payStudio],
   ];
   if (booking.totalPrice != null) rows.push([t.toPay, formatPrice(booking.totalPrice, lang)]);
   if (address) rows.push([t.address, address]);

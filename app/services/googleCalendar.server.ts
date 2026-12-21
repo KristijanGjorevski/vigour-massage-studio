@@ -175,13 +175,10 @@ export async function getBusyIntervals(
   }
 }
 
-/** "Плаќање: картичка (−5%) · PRVPAT (−10%) · за плаќање 1.112 ден." for the event description. */
-function paymentLine(a: { paymentMethod?: string | null; promoCode?: string | null; totalPrice?: number | null }) {
-  const method =
-    a.paymentMethod === "card" ? "картичка (−5%)" : a.paymentMethod === "cash" ? "во студиото" : "не е избрано";
-  const promo = a.promoCode ? ` · ${a.promoCode} (−10%)` : "";
+/** "Плаќање: во готово во студиото · за плаќање 1.300 ден." for the event description. */
+function paymentLine(a: { totalPrice?: number | null }) {
   const total = a.totalPrice != null ? ` · за плаќање ${formatDenars(a.totalPrice)}` : "";
-  return `Плаќање: ${method}${promo}${total}`;
+  return `Плаќање: во готово во студиото${total}`;
 }
 
 /** 1112 → "1.112 ден." */
@@ -202,8 +199,6 @@ export async function createGoogleCalendarEvent(
     serviceName: string;
     startTime: Date;
     endTime: Date;
-    paymentMethod?: string | null;
-    promoCode?: string | null;
     totalPrice?: number | null;
     /** The studio address from the "Контакт" page; empty leaves the event without a location */
     location?: string | null;

@@ -36,7 +36,7 @@
 "eyebrow": "Massage and rehabilitation · Skopje · since 2025",
 "heading_start": "Less pain. More",
 "heading_accent": "energy.",
-"subheading": "Relaxation and deep tissue massage in Skopje, plus rehabilitation programs you continue at home. Book online in a minute and pay by card or in cash.",
+"subheading": "Relaxation and deep tissue massage in Skopje, plus rehabilitation programs you continue at home. Book online in a minute and pay in cash at the studio.",
 "cta_primary": "Book online",
 "cta_secondary": "Where does it hurt?",
 "rating_text": "4.9 on Google",
@@ -105,11 +105,9 @@
 "tab_recovery": "Specialized treatments",
 "tab_therapy": "Individual therapies",
 "book": "Book appointment",
-"card_price": "{{ price }} by card",
 "badge_popular": "Most popular",
 "badge_intense": "Intense",
-"badge_premium": "Premium choice",
-"discount_notice_html": "<strong>Special offer:</strong> Get <strong>5% off</strong> every payment by credit or debit card in the studio!"
+"badge_premium": "Premium choice"
 },
 "reels": {
 "eyebrow": "WATCH BEFORE YOU COME",
@@ -131,11 +129,11 @@
 "step2_desc": "Pick the day and free time that fits your schedule, with instant confirmation.",
 "step2_pill": "Instant confirmation",
 "step3_title": "Come and enjoy",
-"step3_desc": "Visit our studio in Skopje. Pay in the studio in cash or by card (5% off).",
-"step3_pill": "5% off with a card",
-"step4_title": "Choose how to pay",
-"step4_desc": "Choose card payment for 5% off or pay in the studio in cash.",
-"step4_pill": "Card or cash",
+"step3_desc": "Visit our studio in Skopje at the time you booked.",
+"step3_pill": "Studio in Skopje",
+"step4_title": "Pay in cash",
+"step4_desc": "You pay in cash at the studio, on the day of your treatment.",
+"step4_pill": "Cash at the studio",
 "cta": "Start booking"
 },
 "programs": {
@@ -169,12 +167,6 @@
 "count": "{{ number }}+ reviews",
 "stars": "{{ number }} out of 5 stars"
 },
-"offer": {
-"heading": "Your first treatment is 10% cheaper.",
-"subheading": "Book online and enter the code at payment. Valid for new clients.",
-"cta": "Book a session",
-"viber": "Ask on Viber"
-},
 "booking": {
 "badge": "VIGOUR MASSAGE STUDIO · SKOPJE",
 "title": "Book a massage appointment",
@@ -190,24 +182,18 @@
 "step_time": "Choose a free time",
 "pick_date_first": "Choose a date from the calendar first",
 "step_info": "Your details",
-"payment_title": "Payment method",
-"payment_card": "Card",
-"payment_card_text": "Choose card payment for this booking.",
-"payment_studio": "In the studio",
-"payment_studio_text": "Pay in person by cash or card.",
+"payment_title": "Payment",
+"payment_studio_text": "You pay in cash at the studio, on the day of your treatment.",
 "summary_title": "Booking summary",
 "summary_pick_service": "Choose a treatment",
 "summary_pick_date": "Choose a date and time",
-"summary_pay_card": "Card payment",
-"promo_label": "Promo code",
 "name_placeholder": "Full name *",
 "email_placeholder": "Email *",
 "phone_placeholder": "Phone number (e.g. 070 123 456) *",
 "notes_placeholder": "Focus areas (neck, back), injuries, tension or special notes...",
-"discount_notice_html": "<strong>Offer:</strong> 5% off when you pay by card in the studio!",
 "button": "Confirm booking",
 "guarantee_secure": "🔒 Secure online booking",
-"guarantee_payment": "Pay in the studio (cash / card)",
+"guarantee_payment": "Pay in cash at the studio",
 "guarantee_cancel": "Free cancellation up to 24h before",
 "success_title": "Your appointment is booked!",
 "success_message": "Thank you for trusting Vigour Massage Studio. A confirmation of your appointment has been sent to your email.",
@@ -247,8 +233,8 @@
 "faq_title": "Frequently asked questions",
 "faq_1_q": "Do I need to book in advance?",
 "faq_1_a": "Online booking is recommended, but same-day questions can be sent on Viber.",
-"faq_2_q": "Can I pay by card?",
-"faq_2_a": "You can pay by card in the studio and receive a 5% discount.",
+"faq_2_q": "How do I pay?",
+"faq_2_a": "In cash at the studio, on the day of your treatment. Card payment isn't available at the moment.",
 "faq_3_q": "What should I do before the treatment?",
 "faq_3_a": "Come dressed comfortably and tell us how you are feeling before the treatment.",
 "faq_4_q": "Can I cancel my appointment?",
@@ -273,6 +259,6 @@
 "contact_title": "Contact",
 "city": "Skopje",
 "copyright": "© {{ year }} Vigour Massage Studio · Est. 2025",
-"payment_note": "Card payments through cPay"
+"payment_note": "Payment in cash at the studio"
 }
 }

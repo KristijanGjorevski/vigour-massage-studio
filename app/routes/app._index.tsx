@@ -91,8 +91,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       time: when.time,
       dateIso: when.iso,
       minutes: Math.round((a.endTime.getTime() - a.startTime.getTime()) / 60_000),
-      payment: a.paymentMethod === "card" ? "Картичка (−5%)" : a.paymentMethod === "cash" ? "Во студиото" : "—",
-      promoCode: a.promoCode,
       toPay: a.totalPrice != null ? formatMKD(a.totalPrice) : null,
       status: a.status,
       inCalendar: !!a.googleEventId,
@@ -111,7 +109,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       total: appointments.length,
       confirmed: appointments.filter((a) => a.status === "confirmed").length,
       completed: appointments.filter((a) => a.status === "completed").length,
-      // The price after discounts when it was recorded at booking, else the service's list price
+      // The price recorded at booking, else the service's list price
       revenue: formatMKD(
         appointments
           .filter((a) => a.status !== "cancelled")
@@ -330,8 +328,7 @@ export default function VigourDashboard() {
                     </s-table-cell>
                     <s-table-cell>
                       <s-stack gap="small-300">
-                        <s-text>{r.payment}</s-text>
-                        {r.promoCode && <s-text tone="success">{r.promoCode} (−10%)</s-text>}
+                        <s-text>Во готово</s-text>
                         {r.toPay && <s-text color="subdued">За плаќање: {r.toPay}</s-text>}
                       </s-stack>
                     </s-table-cell>
