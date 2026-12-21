@@ -469,6 +469,35 @@ code and the "first treatment 10% cheaper" section are gone.
 - Tested: type-check, lint, build, Theme Check (28 files), limits script; storefront pages have no discount text; a booking
   sent with "card" + PRVPAT was stored as cash at 1.300 ден., with the cash line in the Google event and the e-mail.
 
+#### Phase 12: Treatments page, grouped by body area (2026-12-21, branch `feat/treatments-page`)
+
+Decided on 2026-12-21: the home page shows only three treatments, and the full list lives on the services page
+(`/pages/services`), grouped by part of the body instead of the category tabs.
+
+- [x] Home page (`template.name == 'index'`, no theme edits): three cards, neck and shoulders, deep tissue full body and
+  recovery partial body (block setting "Home page: treatments to show", handles), then "Види ги сите третмани" /
+  "See all treatments" to `/pages/services` (or the "link to all treatments" setting), in the page's language.
+- [x] Every other page: all treatments in four groups with headings, in order: neck & shoulders (2), back & legs
+  (3), full body (5), individual therapies for any area (5); a treatment without a group (the home visit) comes last.
+  Inside a group the "Order on the page" field still sorts. The category tabs and their texts are gone.
+- [x] New treatment field "Body area" (`body_area`: neck / partial / full / any) in `shopify.app.toml`, set in the defaults
+  and by the seeding. Catalog update **version 3** fills it for existing shops, only where it is empty, so the studio's
+  own changes stay; after that Darko can move a treatment to another group in Content → Metaobjects.
+- [x] The card set-up moved into `snippets/vigour-service-item.liquid`, so each group is its own closed `<div>`
+  (Theme Check flagged the first version, which opened and closed groups in different branches).
+- Tested: type-check, lint, build, Theme Check (29 files), limits script (Liquid 93.9 KB, mk.json 13.7 KB); a fake Admin
+  API test of version 3 (15/15: empty fields set, the studio's own value kept, home visit and unknown treatments
+  untouched, no rewrite of texts or prices, version saved only without errors, retry after a failure, fresh shop);
+  on the dev store after restarting `shopify app dev` and opening the dashboard: home page 3 cards + the link (MK, EN),
+  services page 2 / 3 / 5 / 5 + the home visit (MK, EN).
+- [x] Area wording of the updated price list (same prices): "парцијална грб / нозе" / "partial back / legs" for the three
+  partial treatments, and the other massage and recovery areas in lower case ("цело тело", "горен дел на грбот").
+  The group heading is now "Грб и нозе" / "Back & legs". Catalog update **version 4** changes a variant, with its English,
+  only where it still holds the version 2 text. Fake Admin API test 21/21 (versions 3 and 4); on the dev store after
+  opening the dashboard: catalog version 4, the 8 variants new in MK and EN, the cards and the booking list show them.
+  Not changed (not on the price list): the premium massages, the individual therapies, the home visit.
+- [ ] Browser suites (outside the repo): the services checks still expect the old layout; update them with the others.
+
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
 - [x] Template leftovers (2026-12-09): `demo_info`, the example metaobject and the "Additional page" were already gone; the

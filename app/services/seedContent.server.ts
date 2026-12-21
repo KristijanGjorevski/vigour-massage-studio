@@ -93,6 +93,7 @@ export function serviceFields(s: DefaultService) {
     { key: "price", value: String(s.price) },
     { key: "position", value: String(s.position) },
   ];
+  if (s.bodyArea) fields.push({ key: "body_area", value: s.bodyArea });
   if (s.badge) fields.push({ key: "badge", value: s.badge });
   if (s.contactOnly) fields.push({ key: "contact_only", value: "true" });
   return fields;

@@ -1,6 +1,6 @@
 /**
  * Vigour Massage Studio — Services Grid JavaScript
- * Category filter tabs & service pre-selection in booking form
+ * Preview clips & service pre-selection in booking form
  */
 (function() {
   'use strict';
@@ -33,29 +33,6 @@
 
     sections.forEach(section => {
       initClips(section);
-      const tabs = section.querySelectorAll('.vm-tab-btn');
-      const cards = section.querySelectorAll('.vm-service-card');
-
-      // Category tab filtering
-      tabs.forEach(tab => {
-        tab.addEventListener('click', function() {
-          const category = this.dataset.category;
-
-          tabs.forEach(t => t.classList.remove('active'));
-          this.classList.add('active');
-
-          cards.forEach(card => {
-            const cardCat = card.dataset.category;
-            if (category === 'all' || cardCat === category) {
-              card.style.display = 'flex';
-              card.style.animation = 'vm-card-fade 0.35s ease forwards';
-            } else {
-              card.style.display = 'none';
-            }
-          });
-        });
-      });
-
       // Handle Reserve button click
       const bookButtons = section.querySelectorAll('.vm-book-service-btn');
       bookButtons.forEach(btn => {
@@ -107,16 +84,6 @@
       });
     });
   }
-
-  // Simple keyframe injection for smooth tab transition
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes vm-card-fade {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  `;
-  document.head.appendChild(style);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initServicesGrid);

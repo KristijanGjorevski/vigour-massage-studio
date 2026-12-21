@@ -100,14 +100,15 @@
 "eyebrow": "OUR TREATMENTS",
 "heading": "Professional treatments and prices",
 "subheading": "Every treatment is aimed at deep release of muscle tension, better circulation and full recovery of your body.",
-"tab_all": "All treatments",
-"tab_massage": "Massage",
-"tab_recovery": "Specialized treatments",
-"tab_therapy": "Individual therapies",
 "book": "Book appointment",
 "badge_popular": "Most popular",
 "badge_intense": "Intense",
-"badge_premium": "Premium choice"
+"badge_premium": "Premium choice",
+"group_neck": "Neck & shoulders",
+"group_partial": "Back & legs",
+"group_full": "Full body",
+"group_any": "Individual therapies · any area",
+"see_all": "See all treatments"
 },
 "reels": {
 "eyebrow": "WATCH BEFORE YOU COME",

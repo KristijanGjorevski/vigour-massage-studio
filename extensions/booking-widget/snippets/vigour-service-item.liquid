@@ -1,0 +1,49 @@
+{%- comment -%}
+  One treatment card of the services block.
+  Params: s (a $app:service metaobject), booking_link (optional).
+{%- endcomment -%}
+{%- liquid
+  assign icon = 'spark'
+  if s.category.value != 'massage'
+    assign icon = 'shield'
+  endif
+  assign badge = blank
+  assign badge_style = blank
+  assign media_style = blank
+  assign pill_style = blank
+  case s.badge.value
+    when 'popular'
+      assign badge = 'services.badge_popular' | t
+    when 'intense'
+      assign badge = 'services.badge_intense' | t
+      assign badge_style = 'background: var(--vm-green-deep); color: var(--vm-white);'
+      assign media_style = 'background: linear-gradient(135deg, #192D29 0%, #243F3A 100%);'
+    when 'premium'
+      assign badge = 'services.badge_premium' | t
+      assign badge_style = 'background: var(--vm-gold); color: var(--vm-green-dark);'
+      assign media_style = 'background: linear-gradient(135deg, #243F3A 0%, #192D29 100%);'
+      assign pill_style = 'background: var(--vm-gold-soft); color: var(--vm-green-dark);'
+  endcase
+  assign viber = blank
+  if s.contact_only.value
+    assign viber = app.metafields.vigour.contact.value.viber_number | default: 'contact'
+  endif
+-%}
+{% render 'service-card',
+  title: s.title.value,
+  variant: s.variant.value,
+  desc: s.description.value,
+  benefit: s.benefit.value,
+  category: s.category.value,
+  icon: icon,
+  badge: badge,
+  badge_style: badge_style,
+  media_style: media_style,
+  pill_style: pill_style,
+  clip: s.preview.value,
+  viber: viber,
+  minutes: s.minutes.value,
+  amount: s.price.value,
+  booking_link: booking_link,
+  service_id: s.system.handle
+%}
