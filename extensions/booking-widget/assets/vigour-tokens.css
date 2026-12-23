@@ -422,3 +422,11 @@
   color: var(--vm-text-muted);
   max-width: 62ch;
 }
+
+/* A site text left empty in Shopify (Vigour site text) hides its line instead of leaving a gap. */
+.vm-contact-subtitle:empty, .vm-founder-bio:empty, .vm-hero-lead:empty, .vm-process-subtitle:empty,
+.vm-step-desc:empty, .vm-painmap-subtitle:empty, .vm-pain-disclaimer:empty, .vm-packages-subtitle:empty,
+.vm-programs-subtitle:empty, .vm-reviews-subtitle:empty, .vm-services-subtitle:empty, .vm-reels-subtitle:empty,
+.vm-footer-tagline:empty, .najdo-subtitle:empty {
+  display: none;
+}

@@ -1,0 +1,11 @@
+{%- comment -%}
+  A longer text from Shopify (Content → Metaobjects → Vigour site text, English in Translate & Adapt).
+  Text typed into the block in the theme editor wins; an empty entry shows nothing.
+
+  Usage: {% render 'vigour-site-text', value: block.settings.subheading, handle: 'services-subheading' %}
+{%- endcomment -%}
+{%- if value != blank -%}
+  {{- value -}}
+{%- else -%}
+  {{- metaobjects['$app:site_text'][handle].text.value | strip | escape | newline_to_br -}}
+{%- endif -%}

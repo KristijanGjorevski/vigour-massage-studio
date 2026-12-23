@@ -15,7 +15,7 @@
         {% render 'vigour-text', value: block.settings.heading, key: 'how_it_works.heading' %}
       </h2>
       <p class="vm-process-subtitle">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'how_it_works.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'how-it-works-subheading' -%}
       </p>
     </div>
 
@@ -29,7 +29,7 @@
           {% render 'vigour-text', value: block.settings.step1_title, key: 'how_it_works.step1_title' %}
         </h3>
         <p class="vm-step-desc">
-          {% render 'vigour-text', value: block.settings.step1_desc, key: 'how_it_works.step1_desc' %}
+          {%- render 'vigour-site-text', value: block.settings.step1_desc, handle: 'how-it-works-step1-desc' -%}
         </p>
         <div class="vm-step-icon-pill">
           {% render 'vigour-icons', name: 'spark' %}
@@ -45,7 +45,7 @@
           {% render 'vigour-text', value: block.settings.step2_title, key: 'how_it_works.step2_title' %}
         </h3>
         <p class="vm-step-desc">
-          {% render 'vigour-text', value: block.settings.step2_desc, key: 'how_it_works.step2_desc' %}
+          {%- render 'vigour-site-text', value: block.settings.step2_desc, handle: 'how-it-works-step2-desc' -%}
         </p>
         <div class="vm-step-icon-pill">
           {% render 'vigour-icons', name: 'calendar' %}
@@ -61,7 +61,7 @@
           {% render 'vigour-text', value: block.settings.step3_title, key: 'how_it_works.step3_title' %}
         </h3>
         <p class="vm-step-desc">
-          {% render 'vigour-text', value: block.settings.step3_desc, key: 'how_it_works.step3_desc' %}
+          {%- render 'vigour-site-text', value: block.settings.step3_desc, handle: 'how-it-works-step3-desc' -%}
         </p>
         <div class="vm-step-icon-pill">
           {% render 'vigour-icons', name: 'shield' %}
@@ -77,7 +77,7 @@
           {% render 'vigour-text', value: block.settings.step4_title, key: 'how_it_works.step4_title' %}
         </h3>
         <p class="vm-step-desc">
-          {% render 'vigour-text', value: block.settings.step4_desc, key: 'how_it_works.step4_desc' %}
+          {%- render 'vigour-site-text', value: block.settings.step4_desc, handle: 'how-it-works-step4-desc' -%}
         </p>
         <div class="vm-step-icon-pill">
           {% render 'vigour-icons', name: 'tag' %}
