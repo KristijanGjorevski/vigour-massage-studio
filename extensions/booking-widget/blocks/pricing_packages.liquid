@@ -15,7 +15,7 @@
         {% render 'vigour-text', value: block.settings.heading, key: 'packages.heading' %}
       </h2>
       <p class="vm-packages-subtitle">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'packages.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'packages-subheading' -%}
       </p>
     </div>
 

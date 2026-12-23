@@ -18,7 +18,7 @@
           {%- render 'vigour-logo', on_dark: true -%}
         </a>
         <p class="vm-footer-tagline">
-          {% render 'vigour-text', value: block.settings.tagline, key: 'footer.tagline' %}
+          {%- render 'vigour-site-text', value: block.settings.tagline, handle: 'footer-tagline' -%}
         </p>
       </div>
 

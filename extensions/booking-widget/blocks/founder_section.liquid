@@ -56,7 +56,7 @@
         </div>
 
         <div class="vm-founder-bio">
-          {% render 'vigour-text', value: block.settings.bio, key: 'founder.bio' %}
+          {%- render 'vigour-site-text', value: block.settings.bio, handle: 'founder-bio' -%}
         </div>
 
         {%- if block.settings.quote != blank -%}

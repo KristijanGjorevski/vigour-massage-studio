@@ -17,7 +17,7 @@
       <div class="vm-monogram-pill" style="color: var(--vm-gold); border-color: var(--vm-gold); margin-bottom: 12px;">VM</div>
       <div class="najdo-badge">{% render 'vigour-text', value: block.settings.badge, key: 'booking.badge' %}</div>
       <h2 class="najdo-title">{% render 'vigour-text', value: block.settings.title, key: 'booking.title' %}</h2>
-      <p class="najdo-subtitle">{% render 'vigour-text', value: block.settings.description, key: 'booking.description' %}</p>
+      <p class="najdo-subtitle">{%- render 'vigour-site-text', value: block.settings.description, handle: 'booking-description' -%}</p>
     </div>
 
     {%- assign c = app.metafields.vigour.contact.value -%}

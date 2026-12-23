@@ -15,7 +15,7 @@
         {% render 'vigour-text', value: block.settings.heading, key: 'reels.heading' %}
       </h2>
       <p class="vm-reels-subtitle">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'reels.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'reels-subheading' -%}
       </p>
     </div>
 

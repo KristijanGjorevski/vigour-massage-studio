@@ -23,7 +23,7 @@
       <span class="vm-eyebrow">{% render 'vigour-text', value: block.settings.eyebrow, key: 'hero.eyebrow' %}</span>
       <h1 class="vm-heading-xl vm-hero-title">{{ title_start }} <span class="vm-accent">{{ title_accent }}</span></h1>
       <p class="vm-lead-text vm-hero-lead">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'hero.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'hero-subheading' -%}
       </p>
 
       <div class="vm-hero-cta">

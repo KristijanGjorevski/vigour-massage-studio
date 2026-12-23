@@ -15,7 +15,7 @@
         {% render 'vigour-text', value: block.settings.heading, key: 'pain_map.heading' %}
       </h2>
       <p class="vm-painmap-subtitle">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'pain_map.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'pain-map-subheading' -%}
       </p>
     </div>
 
@@ -108,7 +108,7 @@
           </div>
         </div>
 
-        <p class="vm-pain-disclaimer">{{ 'pain_map.disclaimer' | t }}</p>
+        <p class="vm-pain-disclaimer">{%- render 'vigour-site-text', handle: 'pain-map-disclaimer' -%}</p>
 
       </div>
 

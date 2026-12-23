@@ -15,7 +15,7 @@
         {% render 'vigour-text', value: block.settings.heading, key: 'contact.heading' %}
       </h2>
       <p class="vm-contact-subtitle">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'contact.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'contact-subheading' -%}
       </p>
     </div>
 
@@ -195,14 +195,31 @@
         {% endform %}
       </div>
 
+      {%- liquid
+        comment
+          Questions come from Shopify (Content → Metaobjects → Vigour FAQ), sorted by "Order on the page".
+        endcomment
+        assign faqs = metaobjects['$app:faq'].values
+        assign faq_order = ''
+        for f in faqs
+          assign pos = f.position.value | default: 999 | plus: 1000
+          assign faq_order = faq_order | append: pos | append: ':' | append: f.system.handle | append: ','
+        endfor
+        assign faq_order = faq_order | split: ',' | sort
+      -%}
+      {%- if faqs.size > 0 -%}
       <div class="vm-faq-card">
         <h3>{{ 'contact.faq_title' | t }}</h3>
-        <details><summary>{{ 'contact.faq_1_q' | t }}</summary><p>{{ 'contact.faq_1_a' | t }}</p></details>
-        <details><summary>{{ 'contact.faq_2_q' | t }}</summary><p>{{ 'contact.faq_2_a' | t }}</p></details>
-        <details><summary>{{ 'contact.faq_3_q' | t }}</summary><p>{{ 'contact.faq_3_a' | t }}</p></details>
-        <details><summary>{{ 'contact.faq_4_q' | t }}</summary><p>{{ 'contact.faq_4_a' | t }}</p></details>
-        <details><summary>{{ 'contact.faq_5_q' | t }}</summary><p>{{ 'contact.faq_5_a' | t }}</p></details>
+        {%- for item in faq_order -%}
+          {%- assign handle = item | split: ':' | last -%}
+          {%- for f in faqs -%}
+            {%- if f.system.handle == handle -%}
+              <details><summary>{{ f.question.value | escape }}</summary><p>{{ f.answer.value | strip | escape | newline_to_br }}</p></details>
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}
       </div>
+      {%- endif -%}
     </div>
 
   </div>

@@ -29,7 +29,7 @@
         {% render 'vigour-text', value: block.settings.heading, key: 'programs.heading' %}
       </h2>
       <p class="vm-programs-subtitle">
-        {% render 'vigour-text', value: block.settings.subheading, key: 'programs.subheading' %}
+        {%- render 'vigour-site-text', value: block.settings.subheading, handle: 'programs-subheading' -%}
       </p>
     </div>
 
