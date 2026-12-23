@@ -13,6 +13,7 @@ import { ensureOpeningHours } from "./openingHours.server";
 import { seedDefaultPackages } from "./seedPackages.server";
 import { seedDefaultPrograms } from "./seedPrograms.server";
 import { seedDefaultReviews } from "./seedReviews.server";
+import { seedDefaultSiteTexts } from "./seedSiteTexts.server";
 
 const HANDLES_QUERY = `#graphql
   query VigourServiceHandles {
@@ -264,6 +265,15 @@ async function seedShop(shop: string, admin: AdminGraphql) {
     done = done && reviews.englishChecked && reviews.errors.length === 0;
   } catch (error) {
     console.error(`Vigour reviews seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
+    done = false;
+  }
+  try {
+    const texts = await seedDefaultSiteTexts(admin);
+    if (texts.created.length || texts.translatedFields) console.log(`Vigour site texts seed for ${shop}:`, texts);
+    if (texts.errors.length) console.error(`Vigour site texts seed errors for ${shop}:`, texts.errors);
+    done = done && texts.englishChecked && texts.errors.length === 0;
+  } catch (error) {
+    console.error(`Vigour site texts seed for ${shop} failed: ${error instanceof Error ? error.message : String(error)}`);
     done = false;
   }
   try {
