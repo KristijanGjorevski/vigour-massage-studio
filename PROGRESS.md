@@ -445,7 +445,7 @@ new app page; the massage clips are silent previews on the cards, never paid con
   recovery treatment for neck and shoulders. Footer service links, hero line and trust strip ("од 600 ден.") updated.
 - [ ] Run `shopify app dev`, approve `write_files`, open the dashboard once (runs the update), then check: the Третмани page,
   the services page in MK and EN, booking (15 treatments, no home visit), the shop page packages, the pain map.
-- [ ] Browser suites (outside the repo): `services-cards.mjs` still expects the 6 old cards.
+- [x] Browser suites (outside the repo): `services-cards.mjs` updated for the new price list (2026-12-22).
 - [ ] Darko: approve the card texts and package descriptions (drafts), send the clips and say which massage each is for.
 - [ ] Still mention sports or foot massage (content in Shopify, change in admin): the 4 sample reviews, and the programs'
   studio notes ("+ 3 спортски масажи на грб"). Texts typed into block settings in the theme editor override the new defaults.
@@ -496,7 +496,25 @@ Decided on 2026-12-21: the home page shows only three treatments, and the full l
   only where it still holds the version 2 text. Fake Admin API test 21/21 (versions 3 and 4); on the dev store after
   opening the dashboard: catalog version 4, the 8 variants new in MK and EN, the cards and the booking list show them.
   Not changed (not on the price list): the premium massages, the individual therapies, the home visit.
-- [ ] Browser suites (outside the repo): the services checks still expect the old layout; update them with the others.
+- [x] Browser suites (outside the repo): the services checks match the grouped page (2026-12-22).
+
+#### Phase 13: Longer texts and FAQ in Shopify (2026-12-23, branch `feat/site-texts-metaobject`)
+
+Shopify caps each locale file of a theme app extension at 15 KB, and Cyrillic letters take 2 bytes, so `mk.json` kept
+filling up. The merchant can't edit those files either. The longer texts are now content in Shopify.
+
+- [x] New type "Vigour site text" (`$app:site_text`): 17 texts (section introductions, the 4 steps, founder bio, pain map
+  note, footer line). The handle says where a text is shown. An empty text hides its line; a deleted one comes back.
+- [x] New type "Vigour FAQ" (`$app:faq`): the contact section's questions, sorted by "Order on the page". They can be added,
+  removed and reordered; with no questions the FAQ box is hidden (the defaults come back on the next seeding).
+- [x] Seeding on the dashboard load (`seedSiteTexts.server.ts`, defaults in `app/content/siteTexts.server.ts`): creates what is
+  missing with its English and never changes an existing entry. Text typed into a block in the theme editor still wins.
+- [x] Those 27 keys are gone from both locale files: mk.json 13.7 → 10.1 KB, en 10.2 → 7.5 KB; Liquid 93.9 → 95.0 KB.
+  Buttons, form labels, headings and errors stay in the locale files.
+- Release: these texts are empty on the storefront until the seeding has run, so open the dashboard right after deploying.
+- Tested: type-check, lint, build, Theme Check (30 files), limits script, fake Admin API test 14/14; dev store in MK and EN;
+  browser suites 471/471, with the new `site-texts` suite (77).
+- [ ] Step 1 of "How it works" still says sports massage (now Deep Tissue): change it in Content → Metaobjects.
 
 ### B. Step 5 — Cleanup (do after the design phases; some items overlap Phases 3 and 4)
 - `shopify.app.toml`: `application_url` / redirect URLs still `https://example.com` (CLI updates during dev; set real URL for prod).
